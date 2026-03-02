@@ -1,0 +1,100 @@
+<!-- templates/admin/user_statistics.html -->
+{% extends "base.html" %}
+
+{% block title %}{{ user.username }}の学習統計{% endblock %}
+
+{% block content %}
+<div class="user-statistics-container">
+    <div class="user-statistics-header">
+        <h1>{{ user.username }}の学習統計</h1>
+        <div class="back-button">
+            <a href="{{ url_for('admin_statistics') }}" class="btn btn-secondary">統計一覧に戻る</a>
+        </div>
+    </div>
+    
+    <div class="user-statistics-summary">
+        <div class="user-statistic-card {% if stats_summary.correct_rate >= 80 %}high-rate{% elif stats_summary.correct_rate >= 50 %}medium-rate{% else %}low-rate{% endif %}">
+            <div class="user-statistic-card-title">総回答数</div>
+            <div class="user-statistic-card-value">{{ stats_summary.total_answers }}</div>
+        </div>
+        <div class="user-statistic-card {% if stats_summary.correct_rate >= 80 %}high-rate{% elif stats_summary.correct_rate >= 50 %}medium-rate{% else %}low-rate{% endif %}">
+            <div class="user-statistic-card-title">正答数</div>
+            <div class="user-statistic-card-value">{{ stats_summary.correct_answers }}</div>
+        </div>
+        <div class="user-statistic-card {% if stats_summary.correct_rate >= 80 %}high-rate{% elif stats_summary.correct_rate >= 50 %}medium-rate{% else %}low-rate{% endif %}">
+            <div class="user-statistic-card-title">正答率</div>
+            <div class="user-statistic-card-value">{{ stats_summary.correct_rate }}%</div>
+        </div>
+        <div class="user-statistic-card">
+            <div class="user-statistic-card-title">解答した問題数</div>
+            <div class="user-statistic-card-value">{{ stats_summary.answered_questions }}</div>
+        </div>
+        <div class="user-statistic-card">
+            <div class="user-statistic-card-title">解答したサンプル数</div>
+            <div class="user-statistic-card-value">{{ stats_summary.answered_samples }}</div>
+        </div>
+    </div>
+    
+    <!-- 解答した問題一覧 -->
+    <h2 class="mb-4">解答した問題一覧</h2>
+    
+    {% if sample_stats %}
+    <div class="problem-list">
+        <div class="statistics-table mb-4">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>問題タイトル</th>
+                        <th>問題数</th>
+                        <th>正答数</th>
+                        <th>正答率</th>
+                        <th>最終解答日時</th>
+                        <th>詳細</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sample_id, sample_data in sample_stats.items() %}
+                    <tr>
+                        <td>{{ sample_data.sample_title }}</td>
+                        <td>{{ sample_data.questions|length }}</td>
+                        <td>{{ sample_data.correct_answers }}</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <span class="me-2 {% if sample_data.correct_rate >= 80 %}text-success{% elif sample_data.correct_rate >= 50 %}text-warning{% else %}text-danger{% endif %}">
+                                    {{ sample_data.correct_rate }}%
+                                </span>
+                                <div class="statistics-progress" style="width: 80px;">
+                                    <div class="statistics-progress-bar {% if sample_data.correct_rate >= 80 %}high{% elif sample_data.correct_rate >= 50 %}medium{% else %}low{% endif %}" 
+                                         style="width: {{ sample_data.correct_rate }}%"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% set latest_answer = None %}
+                            {% for question_id, question_data in sample_data.questions.items() %}
+                                {% for iteration, iteration_data in question_data.iterations.items() %}
+                                    {% if iteration_data.latest_answer %}
+                                        {% if not latest_answer or iteration_data.latest_answer.created_at > latest_answer.created_at %}
+                                            {% set latest_answer = iteration_data.latest_answer %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endfor %}
+                            {% endfor %}
+                            {{ latest_answer.created_at.strftime('%Y年%m月%d日 %H:%M:%S') if latest_answer else '不明' }}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('admin_user_sample_details', user_id=user.id, sample_id=sample_id) }}" class="btn btn-info btn-sm">詳細を見る</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        このユーザーはまだ問題に回答していません。
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

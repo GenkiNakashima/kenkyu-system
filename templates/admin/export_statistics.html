@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}統計データエクスポート{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>問題統計データ</h1>
+    
+    <div class="row mb-4">
+        <div class="col">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title">CSVファイル</h5>
+                </div>
+                <div class="card-body">
+                    <p>以下のCSVファイルが生成されました：</p>
+                    <ul>
+                        <li><a href="{{ url_for('static', filename=csv_files.basic_file) }}" download>基本統計 ({{ csv_files.basic_file }})</a></li>
+                        <li><a href="{{ url_for('static', filename=csv_files.detailed_file) }}" download>詳細統計 ({{ csv_files.detailed_file }})</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title">正答率</h5>
+                </div>
+                <div class="card-body">
+                    <img src="data:image/png;base64,{{ plots.correct_rate_plot }}" 
+                         class="img-fluid" alt="正答率グラフ">
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title">回答者数</h5>
+                </div>
+                <div class="card-body">
+                    <img src="data:image/png;base64,{{ plots.users_plot }}" 
+                         class="img-fluid" alt="回答者数グラフ">
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-12 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title">回答数と正解数</h5>
+                </div>
+                <div class="card-body">
+                    <img src="data:image/png;base64,{{ plots.answers_plot }}" 
+                         class="img-fluid" alt="回答数と正解数グラフ">
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mt-4">
+        <a href="{{ url_for('admin_statistics') }}" class="btn btn-secondary">統計ページに戻る</a>
+    </div>
+</div>
+{% endblock %}

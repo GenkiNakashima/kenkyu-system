@@ -1,0 +1,152 @@
+<!-- templates/admin/statistics.html -->
+{% extends "base.html" %}
+
+{% block title %}学習統計{% endblock %}
+
+{% block content %}
+<div class="admin-statistics-container">
+    <div class="statistics-header">
+        <h1>学習統計</h1>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">ホーム</a></li>
+                <li class="breadcrumb-item active" aria-current="page">学習統計</li>
+            </ol>
+        </nav>
+    </div>
+    
+    <!-- タブナビゲーション -->
+    <ul class="nav nav-tabs statistics-tabs" id="statisticsTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="users-tab" data-bs-toggle="tab" data-bs-target="#users" type="button" role="tab" aria-controls="users" aria-selected="true">ユーザー統計</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="samples-tab" data-bs-toggle="tab" data-bs-target="#samples" type="button" role="tab" aria-controls="samples" aria-selected="false">コードサンプル統計</button>
+        </li>
+    </ul>
+    
+    <!-- タブコンテンツ -->
+    <div class="tab-content" id="statisticsTabsContent">
+        <!-- ユーザー統計タブ -->
+        <div class="tab-pane fade show active" id="users" role="tabpanel" aria-labelledby="users-tab">
+            <h2>ユーザー統計</h2>
+            
+            <!-- ユーザー統計テーブル -->
+            <div class="statistics-table">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ユーザー名</th>
+                            <th>メールアドレス</th>
+                            <th>登録日</th>
+                            <th>問題解答数</th>
+                            <th>正答率</th>
+                            <th>最終アクセス</th>
+                            <th>詳細</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stat in user_stats %}
+                        <tr>
+                            <td>{{ stat.user.username }}</td>
+                            <td>{{ stat.user.email }}</td>
+                            <td>
+                                {% if stat.last_accessed %}
+                                    {% if stat.last_accessed is string %}
+                                        {{ stat.last_accessed }}
+                                    {% else %}
+                                        {{ stat.last_accessed.strftime('%Y年%m月%d日 %H:%M') }}
+                                    {% endif %}
+                                {% else %}
+                                    未回答
+                                {% endif %}
+                            </td>
+                            <td>{{ stat.total_answers }}</td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <span class="me-2 {% if stat.correct_rate >= 80 %}text-success{% elif stat.correct_rate >= 50 %}text-warning{% else %}text-danger{% endif %}">
+                                        {{ stat.correct_rate }}%
+                                    </span>
+                                    <div class="statistics-progress" style="width: 80px;">
+                                        <div class="statistics-progress-bar {% if stat.correct_rate >= 80 %}high{% elif stat.correct_rate >= 50 %}medium{% else %}low{% endif %}" 
+                                             style="width: {{ stat.correct_rate }}%"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ stat.last_accessed.strftime('%Y年%m月%d日 %H:%M') if stat.last_accessed else '未回答' }}</td>
+                            <td>
+                                <a href="{{ url_for('admin_user_statistics', user_id=stat.user.id) }}" class="btn btn-info btn-sm">詳細を表示</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- コードサンプル統計タブ -->
+        <div class="tab-pane fade" id="samples" role="tabpanel" aria-labelledby="samples-tab">
+            <h2>コードサンプル統計</h2>
+            
+            <!-- コードサンプル統計テーブル -->
+            <div class="statistics-table">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>タイトル</th>
+                            <th>問題数</th>
+                            <th>回答数</th>
+                            <th>正答数</th>
+                            <th>正答率</th>
+                            <th>解答者数</th>
+                            <th>作成日</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stat in sample_stats %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('view_sample', sample_id=stat.sample.id) }}">{{ stat.sample.title }}</a>
+                            </td>
+                            <td>{{ stat.question_count }}</td>
+                            <td>{{ stat.answer_count }}</td>
+                            <td>{{ stat.correct_count }}</td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <span class="me-2 {% if stat.correct_rate >= 80 %}text-success{% elif stat.correct_rate >= 50 %}text-warning{% else %}text-danger{% endif %}">
+                                        {{ stat.correct_rate }}%
+                                    </span>
+                                    <div class="statistics-progress" style="width: 80px;">
+                                        <div class="statistics-progress-bar {% if stat.correct_rate >= 80 %}high{% elif stat.correct_rate >= 50 %}medium{% else %}low{% endif %}" 
+                                             style="width: {{ stat.correct_rate }}%"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ stat.user_count }}</td>
+                            <td>{{ stat.sample.created_at.strftime('%Y年%m月%d日') }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // タブ切り替えのJavaScript
+    document.addEventListener('DOMContentLoaded', function() {
+        const triggerTabList = [].slice.call(document.querySelectorAll('#statisticsTabs button'));
+        triggerTabList.forEach(function(triggerEl) {
+            const tabTrigger = new bootstrap.Tab(triggerEl);
+            
+            triggerEl.addEventListener('click', function(event) {
+                event.preventDefault();
+                tabTrigger.show();
+            });
+        });
+    });
+</script>
+{% endblock %}
+
+

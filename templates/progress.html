@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="progress-container">
+    <h1>学習進捗</h1>
+    
+    {% if progress_data %}
+    <div class="progress-overview">
+        <div class="stats-summary">
+            {% set total_correct = 0 %}
+            {% set total_questions = 0 %}
+            {% set completed_samples = 0 %}
+            
+            {% for item in progress_data %}
+                {% set total_correct = total_correct + item.progress.correct_count %}
+                {% set total_questions = total_questions + item.progress.total_questions %}
+                {% if item.progress.completed %}
+                    {% set completed_samples = completed_samples + 1 %}
+                {% endif %}
+            {% endfor %}
+            
+            <div class="stat-card">
+                <div class="stat-value">{{ total_correct }}/{{ total_questions }}</div>
+                <div class="stat-label">総正解数 / 総問題数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ completed_samples }}/{{ progress_data|length }}</div>
+                <div class="stat-label">完了したサンプル</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ ((total_correct / total_questions) * 100)|round(1) if total_questions > 0 else 0 }}%</div>
+                <div class="stat-label">総合正解率</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="progress-list">
+        <h2>コードサンプル別の進捗</h2>
+        <div class="progress-items">
+            {% for item in progress_data %}
+            <div class="progress-item">
+                <div class="progress-header">
+                    <h3>{{ item.sample.title }}</h3>
+                    <span class="progress-status {{ 'completed' if item.progress.completed else 'in-progress' }}">
+                        {{ '完了' if item.progress.completed else '進行中' }}
+                    </span>
+                </div>
+                
+                <div class="progress-details">
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ item.percentage }}%"></div>
+                    </div>
+                    <div class="progress-info">
+                        <div>正解数: {{ item.progress.correct_count }}/{{ item.progress.total_questions }}</div>
+                        <div>最終アクセス: {{ item.progress.last_accessed.strftime('%Y年%m月%d日 %H:%M') }}</div>
+                        <div>難易度: {{ item.sample.difficulty }}</div>
+                    </div>
+                </div>
+                
+                <div class="progress-actions">
+                    <a href="{{ url_for('view_sample', sample_id=item.sample.id) }}" class="btn btn-primary">
+                        {{ '復習する' if item.progress.completed else '続ける' }}
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>まだ学習記録がありません。コードサンプルを選んで学習を始めましょう。</p>
+        <a href="{{ url_for('list_samples') }}" class="btn btn-primary">コードサンプル一覧へ</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

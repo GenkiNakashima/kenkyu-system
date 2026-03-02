@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}{{ user.username }} - {{ sample_data.sample_title }}の詳細{% endblock %}
+
+{% block content %}
+<div class="user-statistics-container">
+    <div class="user-statistics-header">
+        <div>
+            <h1>{{ sample_data.sample_title }}</h1>
+            <p class="text-muted">{{ user.username }}の解答状況</p>
+        </div>
+        <div class="back-button">
+            <a href="{{ url_for('admin_user_statistics', user_id=user.id) }}" class="btn btn-secondary">ユーザー統計に戻る</a>
+        </div>
+    </div>
+    
+    <div class="user-statistics-summary">
+        <div class="user-statistic-card {% if sample_data.correct_rate >= 80 %}high-rate{% elif sample_data.correct_rate >= 50 %}medium-rate{% else %}low-rate{% endif %}">
+            <div class="user-statistic-card-title">総回答数</div>
+            <div class="user-statistic-card-value">{{ sample_data.total_answers }}</div>
+        </div>
+        <div class="user-statistic-card {% if sample_data.correct_rate >= 80 %}high-rate{% elif sample_data.correct_rate >= 50 %}medium-rate{% else %}low-rate{% endif %}">
+            <div class="user-statistic-card-title">正答数</div>
+            <div class="user-statistic-card-value">{{ sample_data.correct_answers }}</div>
+        </div>
+        <div class="user-statistic-card {% if sample_data.correct_rate >= 80 %}high-rate{% elif sample_data.correct_rate >= 50 %}medium-rate{% else %}low-rate{% endif %}">
+            <div class="user-statistic-card-title">正答率</div>
+            <div class="user-statistic-card-value">{{ sample_data.correct_rate }}%</div>
+        </div>
+    </div>
+    
+    <!-- 問題別の解答履歴 -->
+    <div class="problem-details">
+        {% for question_id, question in question_data.items() %}
+        <div class="question-card mb-4">
+            <div class="question-header p-3 bg-light border-bottom">
+                <h3 class="mb-0">問題{{ question_id }}</h3>
+                <div class="question-text mt-2">{{ question.question_text }}</div>
+                <div class="question-stats">回答数: {{ answer_count_by_question.get(question_id, 0) }}</div>
+            </div>
+            
+            <div class="question-body p-3">
+                {% if question.iterations %}
+                    {% for iter_key, iter_data in question.iterations.items()|sort(attribute='0') %}
+                    <div class="iteration-section">
+                        <h4 class="iteration-title">繰り返し {{ iter_key }}</h4>
+                        
+                        {% if iter_data.answers %}
+                            <div class="variables-table">
+                                <table class="answer-history-table">
+                                    <thead>
+                                        <tr>
+                                            <th>変数</th>
+                                            <th>あなたの答え</th>
+                                            <th>正解</th>
+                                            <th>正誤</th>
+                                            <th>回答日時</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for var_name, answer_data in iter_data.answers.items() %}
+                                        {% if answer_data %}
+                                        <tr class="{{ 'correct-row' if answer_data.is_correct else 'incorrect-row' }}">
+                                            <td>{{ var_name }}</td>
+                                            <td>{{ answer_data.user_answer }}</td>
+                                            <td>
+                                                {% if var_name == "全体" %}
+                                                    {{ iter_data.correct_text }}
+                                                {% elif var_name in iter_data.correct_values %}
+                                                    {{ iter_data.correct_values[var_name] }}
+                                                {% else %}
+                                                    {{ answer_data.correct_answer }}
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <span class="answer-badge {% if answer_data.is_correct %}answer-badge-correct{% else %}answer-badge-incorrect{% endif %}">
+                                                    {{ '○' if answer_data.is_correct else '×' }}
+                                                </span>
+                                            </td>
+                                            <td>{{ answer_data.created_at }}</td>
+                                        </tr>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-info">
+                                このイテレーションに回答がありません。
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="alert alert-info">
+                        この問題の解答データがありません。
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+/* 追加のスタイル */
+.iteration-info {
+    margin-top: 0.5rem;
+    color: #6c757d;
+    font-style: italic;
+}
+
+.question-stats {
+    font-size: 0.875rem;
+    color: #6c757d;
+    margin-top: 0.5rem;
+}
+
+.answer-history-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.answer-history-table th,
+.answer-history-table td {
+    padding: 0.5rem;
+    border: 1px solid #dee2e6;
+}
+
+.answer-history-table th {
+    background-color: #f8f9fa;
+    font-weight: 600;
+}
+
+.correct-row {
+    background-color: rgba(40, 167, 69, 0.1);
+}
+
+.incorrect-row {
+    background-color: rgba(220, 53, 69, 0.1);
+}
+
+.answer-badge {
+    display: inline-block;
+    padding: 0.35em 0.65em;
+    font-size: 0.75em;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: baseline;
+    border-radius: 0.375rem;
+}
+
+.answer-badge-correct {
+    color: #fff;
+    background-color: #28a745;
+}
+
+.answer-badge-incorrect {
+    color: #fff;
+    background-color: #dc3545;
+}
+
+.iteration-section {
+    margin-bottom: 2rem;
+    padding: 1rem;
+    background-color: #f8f9fa;
+    border-radius: 0.5rem;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+
+.iteration-title {
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #dee2e6;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.variables-table table {
+    width: 100%;
+    margin-bottom: 0;
+}
+</style>
+{% endblock %}

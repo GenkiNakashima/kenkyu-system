@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if title %}{{ title }} - {% endif %}C Code Quiz</title>
+    <link rel=stylesheet href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="navbar-brand">
+                <a href="/">C Code Quiz</a>
+            </div>
+            <ul class="navbar-menu">
+                <li><a href="/">ホーム</a></li>
+                <li><a href="/samples">問題一覧</a></li>
+                {% if current_user.is_authenticated %}
+                    {% if current_user.is_admin %}
+                        <li><a href="/admin/input">問題作成</a></li>
+                        <li><a href="/admin/statistics">学習統計</a></li>
+                        <li><a href="/admin/export_statistics">学習統計エクスポート</a></li>
+                    {% else %}
+                        <li><a href="/progress">学習進捗</a></li>
+                    {% endif %}
+                {% endif %}
+            </ul>
+            <div class="navbar-auth">
+                {% if current_user.is_authenticated %}
+                    <span class="user-type">
+                        {% if current_user.is_admin %}[管理者]{% else %}[学習者]{% endif %}
+                    </span>
+                    <a href="/auth/profile">{{ current_user.username }}</a>
+                    <a href="/auth/logout" class="btn btn-outline-light">ログアウト</a>
+                {% else %}
+                    <a href="/auth/login" class="btn btn-outline-light">ログイン</a>
+                    <a href="/auth/register" class="btn btn-light">登録</a>
+                {% endif %}
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <!-- フラッシュメッセージの表示 -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- メインコンテンツ -->
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2025 C Code Quiz. All rights reserved.</p>
+        </div>
+    </footer>
+</body>
+</html>

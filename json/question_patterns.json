@@ -1,0 +1,52 @@
+{
+  "patterns": [
+    {
+      "structure": "value",
+      "question_template": "このプログラムにおいて，{line}行目の{comment}での {vars} の値は何ですか？"
+    },
+    {
+      "structure": "outside_control",
+      "question_template": "行番号 {line} の{comment}時点での {vars} の値は何ですか？"
+    },
+    {
+      "structure": "pointer",
+      "question_template": "このプログラムにおいて，{line}行目の{comment}で {vars} の指す先は何ですか？"
+    },
+    {
+      "structure": "array_pointer",
+      "question_template": "このプログラムにおいて，{line}行目の{comment}で {vars} の指す先は何ですか？"
+    },
+    {
+      "structure": "array_value",
+      "question_template": "このプログラムにおいて，{line}行目の{comment}での 配列{vars} の要素を順番通りに解答してください．"
+    },
+    {
+      "structure": "array_content",
+      "question_template": "行番号 {line} の{comment}時点での配列 {vars} の内容は何ですか？"
+    },
+    {
+      "structure": "loops",
+      "question_template": "行番号 {line} の{comment}時点で{iteration}回目の繰り返し時の {vars} の値は何ですか？"
+    },
+    {
+      "structure": "pointer_loops",
+      "question_template": "このプログラムにおいて，{line}行目の{comment}での{iteration}回目の繰り返し時の {vars} の指す先は何ですか？"
+    },
+    {
+      "structure": "array_pointer_loops",
+      "question_template": "このプログラムにおいて，{line}行目の{comment}での{iteration}回目の繰り返し時の {vars} の指す先は何ですか？"
+    },
+    {
+      "structure": "array_content_in_loop",
+      "question_template": "行番号 {line} の{comment}時点で{iteration}回目の繰り返し時の配列 {vars} の内容は何ですか？"
+    },
+    {
+      "structure": "string_array_content",
+      "question_template": "行番号 {line} の{comment}の文字列{vars}の値を一文字ずつ添字とともに答えよ．"
+    },
+    {
+      "structure": "string_char_comparison",
+      "question_template": "{iteration}回目の繰り返し時の行番号 {line1} の{comment1}時点と行番号 {line2} の{comment2}時点の{var1}と{var2}の値を答えよ．"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="results-container">
+    <h1>問題の回答結果</h1>
+    
+    <div class="results-summary {{ 'all-correct' if all_correct else 'has-errors' }}">
+        <h2>
+            {% if all_correct %}
+                おめでとうございます！全問正解です
+            {% else %}
+                {{ correct_count }}/{{ total_count }} 変数正解
+            {% endif %}
+        </h2>
+    </div>
+    
+    <div class="results-list">
+        {% for problem_id, problem_data in results.items() %}
+        <div class="result-item {{ 'correct' if problem_data.isCorrect else 'incorrect' }}">
+            <h3 class="problem-title">{{ problem_id }}</h3>
+            
+            <!-- 新しいデータ構造(iterations)と従来のデータ構造の両方に対応 -->
+            {% if problem_data.iterations is defined %}
+                <!-- 新しいデータ構造 -->
+                {% for iteration_title, iteration_data in problem_data.iterations.items() %}
+                <div class="iteration-section">
+                    <h4 class="iteration-title">{{ iteration_title }}</h4>
+                    <div class="variables-table">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>変数</th>
+                                    <th>あなたの答え</th>
+                                    <th>正解</th>
+                                    <th>正誤</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for var_name, var_data in iteration_data.variables.items() %}
+                                <tr class="{{ 'correct-row' if var_data.isCorrect else 'incorrect-row' }}">
+                                    <td>{{ var_name }}</td>
+                                    <td>{{ var_data.userAnswer }}</td>
+                                    <td>{{ var_data.correctAnswer }}</td>
+                                    <td>
+                                        {% if var_data.isCorrect %}
+                                        <span class="correct-mark">○</span>
+                                        {% else %}
+                                        <span class="incorrect-mark">×</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <!-- 従来のデータ構造 -->
+                <div class="answer-data">
+                    <div class="user-answer">
+                        <span class="label">あなたの答え:</span>
+                        <span class="value">{{ problem_data.userAnswer }}</span>
+                    </div>
+                    <div class="correct-answer">
+                        <span class="label">正解:</span>
+                        <span class="value">{{ problem_data.correctAnswer }}</span>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    
+    <div class="results-actions">
+        <a href="/samples" class="btn btn-primary">ホームページに戻る</a>
+        
+        <!-- {% if code_sample_id %}
+        <a href="/sample/{{ code_sample_id }}" class="btn btn-secondary">問題に戻る</a>
+        {% endif %} -->
+    </div>
+</div>
+{% endblock %}

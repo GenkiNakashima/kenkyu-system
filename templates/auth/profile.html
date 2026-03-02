@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="profile-container">
+    <h1>プロフィール</h1>
+    <div class="profile-card">
+        <div class="profile-info">
+            <h2>{{ current_user.username }}</h2>
+            <p>メールアドレス: {{ current_user.email }}</p>
+            <p>アカウントタイプ: {{ "管理者" if current_user.is_admin else "学習者" }}</p>
+            <p>登録日: {{ current_user.created_at.strftime('%Y年%m月%d日') }}</p>
+        </div>
+    </div>
+
+    {% if not current_user.is_admin %}
+    <div class="profile-stats">
+        <h2>学習統計</h2>
+        {% set total_attempts = current_user.answers.count() %}
+        {% set correct_answers = current_user.answers.filter_by(is_correct=true).count() %}
+        {% set accuracy = (correct_answers / total_attempts * 100) if total_attempts > 0 else 0 %}
+        
+        <div class="stats-cards">
+            <div class="stat-card">
+                <div class="stat-value">{{ total_attempts }}</div>
+                <div class="stat-label">総解答数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ correct_answers }}</div>
+                <div class="stat-label">正解数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ "%.1f"|format(accuracy) }}%</div>
+                <div class="stat-label">正解率</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="profile-actions">
+        <a href="/progress" class="btn btn-primary">学習進捗を見る</a>
+    </div>
+    {% else %}
+    <div class="profile-actions">
+        <a href="/admin/input" class="btn btn-primary">問題を作成する</a>
+        <a href="/admin/statistics" class="btn btn-info">学習統計を見る</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

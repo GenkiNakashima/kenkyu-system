@@ -1,0 +1,606 @@
+Cプログラム
+
+#include <stdio.h>
+#define DI(x) printf("%s = %d\\n", #x, x)
+#define DIA(x,n) do {printf("%d: %s[] = {", __LINE__, #x); \
+	for (int _i = 0; _i < n; _i++) printf("%d, ", x[_i]); \
+	printf("}\n"); } while(0)
+
+int main(void) {
+    int a[5] = {2, 3, 1, 5, 4};
+    int max;
+    max = a[0]; DI(max);
+    for (int i = 1; i < 5; i++) {
+        if (a[i] > max) {
+            max = a[i];
+        }
+        DI(i); DI(a[i]); DIA(a, 5);DI(max);
+    }
+    DI(max);  // This line is already here, it will print the final value of max
+    return 0;
+}
+
+#include <stdio.h>
+
+#define DI(x) printf("%d: %s = %d\n", __LINE__, #x, x)
+#define DF(x) printf("%d: %s = %F\n", __LINE__, #x, x)
+
+int main(void)
+{
+	int i, n = 3;
+	double x = 2.5;
+	double ans = 1;
+
+	for (i = 0; i < n; i++) {
+		ans = ans * x;
+		DI(i); DF(ans); 
+	}
+	DI(i); DF(ans); 
+	
+	
+	return 0;
+}
+
+#include <stdio.h>
+
+#define DI(x) printf("%d: %s = %d\n", __LINE__, #x, x)
+
+
+int main(void)
+{
+	int i, n = 3;
+	int x = 2;
+	int ans = 1;
+
+	for (i = 0; i < n; i++) {
+		ans = ans * x;
+		DI(i); DI(ans); 
+	}
+	DI(i); DI(ans); 
+	
+	
+	return 0;
+}
+
+#include <stdio.h>
+
+// デバッグ出力を制御するマクロ
+#define DEBUG_OUTPUT 0
+
+// 条件付きプリントマクロ
+#if DEBUG_OUTPUT
+#define DEBUG_PRINT(x) printf("%d ", x)
+#else
+#define DEBUG_PRINT(x)
+#endif
+
+// 関数定義: x と y の値を表示する
+void display_info(int line, const char* var_name, int value) {
+    printf("%d: %s = %d\n", line, var_name, value);
+}
+
+// マクロ定義: 行番号と変数名を自動的に渡す
+#define DI(x) display_info(__LINE__, #x, x)
+
+int main() {
+    int number = 120;
+    int i;
+
+    // 素因数分解
+    for (i = 2; number > 1; i++) {
+        if (number % i == 0) {
+            DEBUG_PRINT(i);  // デバッグ出力
+            number /= i;
+            DI(i); DI(number);  // number の値が変化した後の i と number の値を表示
+            i--; // 同じ因数で割れる限り割り続けるため
+        }
+    }
+
+    DI(i); DI(number);   // ループ終了時の i と number の値を表示
+    printf("\n");  // 最後に改行を入れる
+    return 0;
+}
+
+#include <stdio.h>
+
+// マクロ定義: x と y の値を表示する
+#define DI(x, y) printf("%d: %s = %d, %s = %d\n", __LINE__, #x, x, #y, y)
+
+int main() {
+    int number = 120;
+    int i;
+
+    printf("Prime factors of %d are: ", number);
+
+    // 素因数2の処理
+    for (i = 2; number > 1; i++) {
+        DI(i, number);  // ループ開始時の i と number の値を表示
+
+        if (number % i == 0) {
+            printf("%d ", i);
+            number /= i;
+            DI(i, number);  // number の値が変化した後の i と number の値を表示
+            i--; // 同じ因数で割れる限り割り続けるため
+        }
+    }
+
+    DI(i, number);  // ループ終了時の i と number の値を表示
+    return 0;
+}
+
+#include <stdio.h>
+
+// 変数の値を表示するマクロ
+#define DI(x) printf("%d: %s = %d\n", __LINE__, #x, x)
+
+int main() {
+    int a = 0, b = 1;  // フィボナッチ数列の初期値
+    int next;
+    int count = 0;
+
+    // 初期値の表示
+    
+
+    while (count < 10) {  // 最初の10項を出力するまでループ
+        
+        
+        next = a + b;  // 次の項を計算
+        
+        a = b;  // aを更新
+        b = next;  // bを更新
+        
+        // 更新後のaとbの値を表示
+        DI(a);DI(b) ;
+        
+        count++;  // カウンタを増加
+    }
+    DI(a);DI(b); 
+    return 0;
+}
+
+
+
+
+#include <stdio.h>
+
+// デバッグ出力を制御するマクロ
+#define DEBUG_OUTPUT 0
+
+// 条件付きプリントマクロ
+#if DEBUG_OUTPUT
+#define DEBUG_PRINT(x) printf("%d ", x)
+#else
+#define DEBUG_PRINT(x)
+#endif
+
+// 関数定義: x と y の値を表示する
+void display_info(int line, const char* var_name, int value) {
+    printf("%d: %s = %d\n", line, var_name, value);
+}
+
+// マクロ定義: 行番号と変数名を自動的に渡す
+#define DI(x) display_info(__LINE__, #x, x)
+
+int main() {
+    int number = 120;
+    int i;
+
+    // 素因数分解
+    for (i = 2; number > 1; i++) {
+        if (number % i == 0) {
+            DEBUG_PRINT(i);  // デバッグ出力
+            number /= i;
+            DI(i); DI(number);  // number の値が変化した後の i と number の値を表示
+            i--; // 同じ因数で割れる限り割り続けるため
+        }
+    }
+
+    DI(i); DI(number);   // ループ終了時の i と number の値を表示
+    printf("\n");  // 最後に改行を入れる
+    return 0;
+}
+
+#include <stdio.h>
+
+
+
+int main() {
+    int a = 0, b = 1;  // フィボナッチ数列の初期値
+    int next;
+    int count = 0;
+
+    // 初期値の表示
+    
+
+    while (count < 10) {  // 最初の10項を出力するまでループ
+        
+        
+        next = a + b;  // 次の項を計算
+        
+        a = b;  // aを更新
+        b = next;  // bを更新
+        
+        // 更新後のaとbの値を表示
+        /*(A)*/
+        
+        count++;  // カウンタを増加
+    }
+    /*(B)*/
+    return 0;
+}
+
+
+
+{
+  "patterns": [
+    {
+      "structure": "outside_control",
+      "question_template": "行番号 {line} の時点での {var} の値は何ですか？{comment}"
+    },
+    {
+      "structure": "while",
+      "question_template": "while ループ内の行番号 {line} で、{iteration}回目の繰り返し時の {var} の値は何ですか？{comment}"
+    },
+    {
+      "structure": "for",
+      "question_template": "for ループ内の行番号 {line} で、{iteration}回目の繰り返し時の {var} の値は何ですか？{comment}"
+    },
+    {
+      "structure": "if",
+      "question_template": "if 文内の行番号 {line} での {var} の値は何ですか？{comment}"
+    },
+    {
+      "structure": "macro_call",
+      "question_template": "マクロ呼び出し時（行番号 {line}）の {var} の値は何ですか？{comment}"
+    },
+    {
+      "structure": "macro_definition",
+      "question_template": "行番号 {line} で定義されているマクロの名前は何ですか？{comment}"
+    }
+  ]
+}
+
+
+#include <stdio.h>
+
+int main(void)
+{
+	int i, n = 3;
+	double x = 2.5;
+	double ans = 1;
+
+	for (i = 0; i < n; i++) {
+		ans = ans * x;
+		/*A*/
+	}
+	/*B*/
+	
+	
+	return 0;
+}
+
+#include <stdio.h>
+
+int main() {
+    int number = 120;
+    int i;
+
+    // 素因数分解
+    for (i = 2; number > 1; i++) {
+        if (number % i == 0) {
+            
+            number /= i;
+            /*A*/
+            i--; // 同じ因数で割れる限り割り続けるため
+        }
+    }
+
+    /*B*/
+    return 0;
+}
+
+{
+  "patterns": [
+    {
+      "structure": "outside_control",
+      "question_template": "行番号 {line} の{comment}時点での {vars} の値は何ですか？"
+    },
+    {
+      "structure": "loops",
+      "question_template": "行番号 {line} の{comment}時点で{iteration}回目の繰り返し時の {vars} の値は何ですか？"
+    }
+  ]
+}
+
+#include <stdio.h>
+
+
+int main(void) {
+    int a[5] = {2, 3, 1, 5, 4};  // 配列 a の初期化
+    int max;
+    
+    max = a[0];  // 最初の要素を max に設定
+    
+    
+    for (int i = 1; i < 5; i++) {
+        if (a[i] > max) {
+            max = a[i];  // 新しい最大値を更新
+        }
+        
+    }
+    return 0;
+}
+
+#include <stdio.h>
+
+
+int main(void)
+{
+    char s[] = "LiSA";  // 文字列の初期化
+    int i;
+
+    // 文字列を1文字ずつ処理
+    for (i = 0; s[i] != '\0'; i++) {
+       
+        if ('a' <= s[i] && s[i] <= 'z') {
+            s[i] = s[i] - 'a' + 'A';  // 小文字を大文字に変換
+        }
+        if ('A' <= s[i] && s[i] <= 'Z') {
+            s[i] = s[i] - 'A' + 'a';  // 大文字を小文字に変換
+        }
+
+    }
+
+    return 0;
+}
+
+実際にプログラムを用いた具体例教えて
+
+値の依存とは？（スコープのこと？）←そこまで重要ではない
+一般化と具体化とは？
+
+実行回数のやつ
+ifとかforとか条件判定さえすれば実行回数に加えるの？（ifが真の場合のみなのか，forの継続条件に当てはまる場合のみなのか）
+
+if-forはifの条件が真で実行される前提だけどそれでいいのか？
+
+内ループの影響範囲（具体例が欲しい）
+↑業界用語を間違った意味で使っている
+影響というのはある時点の変数値や演算方法を変えたら，プログラムのどこの処理に影響が出るのかということ
+
+短絡評価（論理演算子を使用した条件分岐で必要な知識）
+if-ifに必要な知識ではない
+
+実行トレース（明確になってない）
+どこの式や文がどのような順番で何回実行されているのかということ
+
+演算子
+否定なんで外した
+代入演算子
+シフトとかビット入ってるのは矛盾している
+
+function handleLoopQuestion(card, cardIndex) {
+    const loopControls = card.querySelector('.loop-controls');
+    const continueBtn = card.querySelector('.loop-continue-btn');
+    const breakBtn = card.querySelector('.loop-break-btn');
+    const resultDiv = card.querySelector('.result');
+    const loopMessage = card.querySelector('.loop-message');
+    const codeSampleId = card.dataset.codeSampleId || null;
+
+    // 「実行される」ボタンの処理
+    if (continueBtn) {
+        continueBtn.addEventListener('click', async () => {
+            const currentIteration = parseInt(card.dataset.currentIteration);
+            const line = parseInt(card.dataset.line);
+
+            // 現在の問題をコピーして履歴として保存
+            const currentQuestion = card.cloneNode(true);
+            currentQuestion.querySelectorAll('input').forEach(input => input.disabled = true);
+            currentQuestion.querySelector('.loop-controls')?.remove();
+            currentQuestion.querySelector('.loop-message')?.remove();
+            
+            // 新しい問題を取得
+            const nextData = await getNextIteration(currentIteration, line, codeSampleId);
+            
+            if (nextData.status === 'success') {
+                // 新しい問題カードを作成
+                const newCard = createQuestionCard(nextData, cardIndex);
+                
+                // 現在の問題を履歴として表示
+                const historyContainer = document.createElement('div');
+                historyContainer.className = 'question-history';
+                historyContainer.appendChild(currentQuestion);
+                
+                // 新しい問題を表示
+                card.parentNode.insertBefore(historyContainer, card);
+                card.parentNode.insertBefore(newCard, card.nextSibling);
+                
+                // 元のカードを非表示
+                card.style.display = 'none';
+                
+                // 新しい問題のイベントリスナーを設定
+                setupQuestionCard(newCard, cardIndex);
+            } else if (nextData.status === 'complete') {
+                // ループ完了時の処理
+                loopMessage.textContent = 'すべての繰り返しが完了しました';
+                loopMessage.style.display = 'block';
+                loopControls.style.display = 'none';
+            } else {
+                // エラー処理
+                loopMessage.textContent = nextData.message || 'エラーが発生しました';
+                loopMessage.style.display = 'block';
+            }
+        });
+    }
+
+    // 「実行されない」ボタンの処理
+    if (breakBtn) {
+        breakBtn.addEventListener('click', () => {
+            loopMessage.textContent = 'ループを終了しました';
+            loopMessage.style.display = 'block';
+            loopControls.style.display = 'none';
+        });
+    }
+}
+
+async function checkAnswer(card, cardIndex) {
+    const inputs = card.querySelectorAll('input[type="text"]');
+    const resultDiv = card.querySelector('.result');
+    const codeSampleId = card.dataset.codeSampleId || null;
+    
+    // 入力値を収集
+    const answers = {};
+    inputs.forEach(input => {
+        const varName = input.dataset.variable;
+        if (varName) {
+            answers[varName] = input.value.trim();
+        }
+    });
+    
+    try {
+        // 回答をチェック
+        const response = await fetch('/check_answer', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                question_index: cardIndex,
+                answers: answers,
+                code_sample_id: codeSampleId
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            // 各変数ごとの正誤を表示
+            let resultHtml = '<div class="variable-results">';
+            for (const [varName, isCorrect] of Object.entries(data.results)) {
+                const input = card.querySelector(`input[data-variable="${varName}"]`);
+                if (input) {
+                    input.classList.add(isCorrect ? 'correct' : 'incorrect');
+                }
+                resultHtml += `<div class="variable-result ${isCorrect ? 'correct' : 'incorrect'}">`;
+                resultHtml += `${varName}: ${isCorrect ? '正解' : '不正解'}</div>`;
+            }
+            resultHtml += '</div>';
+            
+            // 全体のスコアを表示
+            resultHtml += `<div class="total-score">正解率: ${data.score.toFixed(1)}% (${data.correct_count}/${data.total_vars})</div>`;
+            
+            resultDiv.innerHTML = resultHtml;
+            resultDiv.style.display = 'block';
+            
+            // ループ問題の場合、コントロールを表示
+            const loopInfo = card.dataset.loopInfo ? JSON.parse(card.dataset.loopInfo) : null;
+            if (loopInfo && loopInfo.is_loop) {
+                const loopControls = card.querySelector('.loop-controls');
+                if (loopControls) {
+                    loopControls.style.display = 'flex';
+                }
+            }
+        } else {
+            resultDiv.textContent = data.message || 'エラーが発生しました';
+            resultDiv.style.display = 'block';
+        }
+    } catch (error) {
+        console.error('回答チェックエラー:', error);
+        resultDiv.textContent = 'エラーが発生しました';
+        resultDiv.style.display = 'block';
+    }
+}
+
+function createQuestionCard(questionData, cardIndex) {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.dataset.index = cardIndex;
+    card.dataset.currentIteration = questionData.iteration;
+    card.dataset.line = questionData.line;
+    card.dataset.codeSampleId = questionData.code_sample_id;
+    
+    if (questionData.loop_info) {
+        card.dataset.loopInfo = JSON.stringify(questionData.loop_info);
+    }
+    
+    // 問題文
+    const questionText = document.createElement('div');
+    questionText.className = 'question-text';
+    questionText.textContent = questionData.question;
+    card.appendChild(questionText);
+    
+    // 入力フォーム
+    const form = document.createElement('form');
+    form.className = 'answer-form';
+    
+    // 各変数の入力フィールド
+    questionData.vars.forEach(varName => {
+        const inputGroup = document.createElement('div');
+        inputGroup.className = 'input-group';
+        
+        const label = document.createElement('label');
+        label.textContent = `${varName} = `;
+        
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.name = varName;
+        input.dataset.variable = varName;
+        
+        inputGroup.appendChild(label);
+        inputGroup.appendChild(input);
+        form.appendChild(inputGroup);
+    });
+    
+    // 送信ボタン
+    const submitBtn = document.createElement('button');
+    submitBtn.type = 'submit';
+    submitBtn.textContent = '回答';
+    form.appendChild(submitBtn);
+    
+    card.appendChild(form);
+    
+    // 結果表示エリア
+    const resultDiv = document.createElement('div');
+    resultDiv.className = 'result';
+    card.appendChild(resultDiv);
+    
+    // ループ制御（ループ問題の場合）
+    if (questionData.loop_info && questionData.loop_info.is_loop) {
+        const loopControls = document.createElement('div');
+        loopControls.className = 'loop-controls';
+        loopControls.style.display = 'none';
+        
+        const continueBtn = document.createElement('button');
+        continueBtn.className = 'loop-continue-btn';
+        continueBtn.textContent = '実行される';
+        
+        const breakBtn = document.createElement('button');
+        breakBtn.className = 'loop-break-btn';
+        breakBtn.textContent = '実行されない';
+        
+        loopControls.appendChild(continueBtn);
+        loopControls.appendChild(breakBtn);
+        card.appendChild(loopControls);
+        
+        const loopMessage = document.createElement('div');
+        loopMessage.className = 'loop-message';
+        loopMessage.style.display = 'none';
+        card.appendChild(loopMessage);
+    }
+    
+    return card;
+}
+
+function setupQuestionCard(card, cardIndex) {
+    const form = card.querySelector('form');
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        checkAnswer(card, cardIndex);
+    });
+    
+    // ループ問題の場合、ループ制御のイベントリスナーを設定
+    const loopInfo = card.dataset.loopInfo ? JSON.parse(card.dataset.loopInfo) : null;
+    if (loopInfo && loopInfo.is_loop) {
+        handleLoopQuestion(card, cardIndex);
+    }
+}

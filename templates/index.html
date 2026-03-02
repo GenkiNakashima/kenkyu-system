@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hero">
+    <div class="hero-content">
+        <h1>C言語コードクイズ</h1>
+        <p>C言語プログラムの実行過程を把握し、理解を深めるための学習ツール</p>
+        {% if current_user.is_authenticated %}
+            {% if current_user.is_admin %}
+                <a href="/admin/input" class="btn btn-primary btn-large">問題を作成する</a>
+            {% else %}
+                <a href="/samples" class="btn btn-primary btn-large">問題に挑戦する</a>
+            {% endif %}
+        {% else %}
+            <a href="/auth/login" class="btn btn-primary btn-large">ログインしてクイズを始める</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="features">
+    <div class="feature-card">
+        <h2>実行過程を追跡</h2>
+        <p>変数の値がどのように変化するかを視覚的に確認し、プログラムの挙動を把握できます。</p>
+    </div>
+    <div class="feature-card">
+        <h2>ループ処理の理解</h2>
+        <p>繰り返し処理がどのように動作するかを段階的に確認し、ループに関する理解を深めます。</p>
+    </div>
+    <div class="feature-card">
+        <h2>学習進捗の記録</h2>
+        <p>解答の正誤を記録し、学習の進捗状況を確認できます。苦手な分野を特定して効率的に学習しましょう。</p>
+    </div>
+</div>
+
+{% if recent_samples %}
+<div class="recent-samples">
+    <h2>最近追加された問題</h2>
+    <div class="sample-cards">
+        {% for sample in recent_samples %}
+        <div class="sample-card">
+            <h3>{{ sample.title }}</h3>
+            <p class="sample-description">{{ sample.description|truncate(100) }}</p>
+            <p class="sample-meta">作成日: {{ sample.created_at.strftime('%Y年%m月%d日') }}</p>
+            
+            {% if current_user.is_authenticated and not current_user.is_admin %}
+                {% set progress = current_user.progress.filter_by(code_sample_id=sample.id).first() %}
+                {% if progress %}
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: {{ (progress.correct_count / progress.total_questions) * 100 if progress.total_questions > 0 else 0 }}%"></div>
+                </div>
+                <p class="progress-text">{{ progress.correct_count }}/{{ progress.total_questions }} 問正解</p>
+                {% endif %}
+            {% endif %}
+            
+            <a href="/sample/{{ sample.id }}" class="btn btn-outline-primary">問題を見る</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% if current_user.is_authenticated and not current_user.is_admin and progress_data %}
+<div class="user-progress">
+    <h2>あなたの学習進捗</h2>
+    <div class="progress-cards">
+        {% for progress in progress_data %}
+        <div class="progress-card">
+            <h3>{{ progress.sample.title }}</h3>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: {{ (progress.correct_count / progress.total_questions) * 100 if progress.total_questions > 0 else 0 }}%"></div>
+            </div>
+            <p class="progress-text">{{ progress.correct_count }}/{{ progress.total_questions }} 問正解</p>
+            <a href="/sample/{{ progress.code_sample_id }}" class="btn btn-outline-primary">
+                {% if progress.completed %}復習する{% else %}続ける{% endif %}
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+    <a href="/progress" class="btn btn-info">詳細な進捗を見る</a>
+</div>
+{% endif %}
+{% endblock %}

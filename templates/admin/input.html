@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="admin-container">
+    <h1>問題作成（管理者用）</h1>
+    <p class="admin-instruction">マクロCプログラムを入力して、問題を生成します。生成された問題は学習者が解答できるようになります。</p>
+    
+    <form action="{{ url_for('admin_input') }}" method="post">
+        {{ form.hidden_tag() }}
+        
+        <div class="form-group">
+            {{ form.title.label }}
+            {{ form.title(class="form-control") }}
+            {% for error in form.title.errors %}
+            <span class="error">{{ error }}</span>
+            {% endfor %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.description.label }}
+            {{ form.description(class="form-control", rows=3) }}
+            {% for error in form.description.errors %}
+            <span class="error">{{ error }}</span>
+            {% endfor %}
+        </div>
+        
+        <div class="code-input">
+            {{ form.code.label }}
+            {{ form.code(rows="20", class="form-control", placeholder="マクロCプログラムを入力してください") }}
+            {% for error in form.code.errors %}
+            <span class="error">{{ error }}</span>
+            {% endfor %}
+        </div>
+        
+        <div class="form-actions">
+            {{ form.submit(class="btn btn-primary") }}
+            <button type="reset" class="btn btn-secondary">リセット</button>
+        </div>
+    </form>
+    
+    <div class="input-help">
+        <h3>ヒント</h3>
+        <ul>
+            <li>プログラム内でデバッグマクロ（DI, DP, DS, DFなど）を使用してください。</li>
+            <li>これらのマクロは実行時の変数の値を表示するために使われます。</li>
+            <li>ループや条件分岐の中で使うと、プログラムの流れが確認できます。</li>
+            <li>作成した問題は学習者がアクセスできるようになります。</li>
+            <li>問題のタイトルと説明は学習者が問題を選ぶ際の参考になります。</li>
+        </ul>
+    </div>
+    <li><a class="dropdown-item text-danger" href="/admin/delete_questions">問題削除</a></li>
+    <li><a class="dropdown-item text-danger" href="/admin/manual_delete">問題削除</a></li>
+</div>
+{% endblock %}

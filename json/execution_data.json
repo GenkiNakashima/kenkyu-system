@@ -1,0 +1,91 @@
+{
+  "23": [
+    {
+      "type": "normal_variable",
+      "variable": "i",
+      "value": 1
+    },
+    {
+      "type": "array_element",
+      "variable": "values[i]",
+      "value": "20"
+    },
+    {
+      "type": "array_variable",
+      "variable": "values",
+      "value": "{10, 20, 30, 40, 50, 100}"
+    },
+    {
+      "type": "normal_variable",
+      "variable": "i",
+      "value": 2
+    },
+    {
+      "type": "array_element",
+      "variable": "values[i]",
+      "value": "30"
+    },
+    {
+      "type": "array_variable",
+      "variable": "values",
+      "value": "{10, 20, 30, 40, 50, 100}"
+    },
+    {
+      "type": "normal_variable",
+      "variable": "i",
+      "value": 3
+    },
+    {
+      "type": "array_element",
+      "variable": "values[i]",
+      "value": "40"
+    },
+    {
+      "type": "array_variable",
+      "variable": "values",
+      "value": "{10, 20, 30, 40, 50, 100}"
+    },
+    {
+      "type": "normal_variable",
+      "variable": "i",
+      "value": 4
+    },
+    {
+      "type": "array_element",
+      "variable": "values[i]",
+      "value": "50"
+    },
+    {
+      "type": "array_variable",
+      "variable": "values",
+      "value": "{10, 20, 30, 40, 50, 100}"
+    },
+    {
+      "type": "normal_variable",
+      "variable": "i",
+      "value": 5
+    },
+    {
+      "type": "array_element",
+      "variable": "values[i]",
+      "value": "100"
+    },
+    {
+      "type": "array_variable",
+      "variable": "values",
+      "value": "{10, 20, 30, 40, 50, 100}"
+    }
+  ],
+  "25": [
+    {
+      "type": "normal_variable",
+      "variable": "i",
+      "value": 5
+    },
+    {
+      "type": "array_variable",
+      "variable": "values",
+      "value": "{10, 20, 30, 40, 50, 100}"
+    }
+  ]
+}

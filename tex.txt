@@ -1,0 +1,374 @@
+\section{変数値確認問題生成ツールの実現}\label{sec:変数値確認問題生成ツールの実現}
+  \subsection{変数値確認問題の概略}
+  % 【提案する理由と有用性】
+  本研究ではプログラミング学習における理解状況把握のために変数値確認問題の提案をする．
+
+%そもそも，変数値確認問題とはどういうものなのか．(理論)
+% ・問題文の指針（こうあるべきだ，明確である，曖昧性がない．）
+%→どこの変数を聞いているか，明確でないといけない．
+%→for文が終わった時はどこなのか
+%→問題ように書きかえることはしたくない．（不自然になる変更）
+変数値確認問題とは，
+%プログラムが実行されている間に複数箇所で変数の値を問う問題である．
+複数箇所でソースコード内で変化する変数の値の途中経過を問うものである．
+変数の途中経過を問うことで，より明確に理解できている部分と理解できていない部分を特定することが可能である．
+
+問題を作成する上で，どの時点の変数値を問われているのか，明確にする必要があるため，曖昧な表現（繰り返しが終了する直前など）を避ける．
+%どの時点を問われているか明確にするため，ソースコードに直接挿入する形をとる．
+また，元のソースコードに命令文を追加するなど，不自然な形への変更は行わない．
+
+  %for文のみの問題やif文のみの問題は理解しているが，for文とif文の入れ子構造の複雑な問題になると間違える学習者が多くいる．
+ 
+
+  % 問題文，形式の検討と選択
+  % 問題文は，プログラムの時点を問う際に，曖昧な表現（繰り返しが終了する直前など）を避け，どの時点を問われているか明確にするため，マクロを挿入した．
+  問題の形式については，正誤判定を自動で行い，理解度を出力を行うために，自然言語での解答を求めない問題を出題する．
+  % 繰り返し処理についての，繰り返す，繰り返さないのような特定の自然言語については出題を検討している．
+
+
+
+  % 【問題例】
+  \subsection{問題例}\label{sec:問題例}
+  % 複雑な例
+  % 入れ子構造のものとか，単体だと理解できるけど．．．
+  % 因数分解，文字列(数字を他の文字で置き換える)とか？
+  % 回答が間違いの場合を提示
+
+  ソースコード\ref{list:出題例}は一見，大文字と小文字を入れ替えるプログラムに見えるが，
+  小文字を大文字に変換した後，大文字を小文字に変換するプログラムである．
+  ソースコード\ref{list:出題例}を用いた，問題の例を図\ref{fig:問題の例}に示す．
+  問題の例（図\ref{fig:問題の例}）で，誤りのある学生の解答を図\ref{fig:学生の解答}に示す．
+
+  %  \vspace{-1zh} % 間隔を詰めたいときに使用，\vspace{-.5zh}や\vspace{-.25zh}でも使える，章立てや図などの前後で使用すると行数の削減ができる
+  % \begin{figure}[h]
+  %   \centering
+  % \begin{mdframed}
+  \begin{lstlisting}[caption=文字変換プログラム, label=list:出題例]
+  #include <stdio.h>
+
+  int main(void)
+  {
+      char s[] = "LiSA";
+      int i;
+
+      for (i = 0; s[i] != '\0'; i++) {
+        /* A: 9行目 */
+        if ('a' <= s[i] && s[i] <= 'z') {
+           s[i] = s[i] - 'a' + 'A';
+        }
+        if ('A' <= s[i] && s[i] <= 'Z') {
+            s[i] = s[i] - 'A' + 'a';
+        }
+        /* B: 16行目 */
+      }
+
+      printf("%s\n", s); /* 19行目 */
+
+      return 0;
+  }
+  \end{lstlisting}
+
+  \vspace{1zh}
+  \begin{figure}[h]
+    \begin{mdframed}
+  \textbf{問題}
+  \begin{enumerate}[label=問\arabic*]
+    \item 19行目の文字列sの値を答えよ．
+    \item for文の繰返し1回目において，9行目(A)におけるs[i]と16行目(B)におけるs[i]の値を答えよ．
+    \item for文の繰返し2回目において，9行目(A)におけるs[i]と16行目(B)におけるs[i]の値を答えよ．
+    \item for文の繰返し3回目において，9行目(A)におけるs[i]と16行目(B)におけるs[i]の値を答えよ．
+  \end{enumerate}
+
+  \vspace{1zh}
+
+  \textbf{模範解答}
+  \begin{enumerate}[label=問\arabic*]
+    \item \(s[]=lisa\)
+    \item \(s[i]=L(9行目(A))，s[i]=l(16行目(B))\)
+    \item \(s[i]=i(9行目(A))，s[i]=i(16行目(B))\)
+    \item \(s[i]=S(9行目(A))，s[i]=s(16行目(B))\)
+  \end{enumerate}
+  \end{mdframed}
+  \caption{問題の例} \label{fig:問題の例}
+  \end{figure}
+
+  \begin{figure}[h]
+    \centering
+  \begin{mdframed}
+
+    \textbf{学生の解答}
+  \begin{enumerate}[label=問\arabic*]
+    \item \(s[]=lIsa\)\label{item1}
+    \item \(s[i]=L(9行目(A))，s[i]=l(16行目(B))\)\label{item2}
+    \item \(s[i]=i(9行目(A))，s[i]=I(16行目(B))\)\label{item3}
+    \item \(s[i]=S(9行目(A))，s[i]=s(16行目(B))\)\label{item4}
+  \end{enumerate}
+  \end{mdframed}
+  \caption{学生の解答} \label{fig:学生の解答}
+  \end{figure}
+
+  % \end{quote}
+
+  この問題の正誤からわかる情報を図\ref{fig:正誤からわかる情報}に示す．\par
+  \begin{figure}[h]
+    \centering
+  \begin{mdframed}
+
+
+  \textbf{正解者}
+  \begin{enumerate}[label=問\arabic*]
+    \item 全体が理解できている．(for文，if文，文字列，文字の判定，変換)
+    \item 大(小)文字の判定，大(小)文字から小(大)文字の変換，文字列を理解している．
+    \item 大(小)文字の判定，大(小)文字から小(大)文字の変換，文字列を理解している．
+    \item 大(小)文字の判定，大(小)文字から小(大)文字の変換，文字列を理解している．
+  \end{enumerate}
+
+
+
+  % \textbf{不正解者}
+  \begin{enumerate}%[label=\Alph*]
+    \item[Aのみ] 
+    文字列を理解している．
+    \item[Bのみ] 
+    大(小)文字の判定，大(小)文字から小(大)文字の変換,実行の順序を理解している．
+  \end{enumerate}
+
+\end{mdframed}
+\caption{正誤からわかる情報} \label{fig:正誤からわかる情報}
+\end{figure}
+
+
+
+
+
+  学生の解答で\ref{item1}，\ref{item3}(16行目(B))で誤った解答をしている.
+  \ref{item2}，\ref{item4}は正解しているので，大(小)文字の判定，大(小)文字から小(大)文字の変換は理解していることがわかる．
+  \ref{item3}では，Bのみ誤った解答をしているので，文字列は理解できていることがわかる．
+  この結果から，学生は文字列と大(小)文字の判定，大(小)文字から小(大)文字の変換は理解しているが，実行の順序が理解できていない．
+  
+  学生はプログラム中の1回目のif文がtureであったためか，2回目のif文の実行をせずに2回目の繰り返しを終えている．
+  if文のみのプログラムは理解できているが，ネストされた複雑なプログラムの実行順序(動作)を理解できていないとわかる．
+
+    
+
+  % 【ソースコード】
+  % マクロのソースコードから実行履歴(制御文の中か外か)を取得
+  % Cプログラムを読み込んで，正規表現(全体)→構文解析(一部)でマクロの部分(制御文の中と外の変数の値を取得する．)
+
+
+  % 【問題】
+  % マクロで取得した変数と値から問題と回答を作成．
+  % 生成した問題とマクロの記述を省いたCプログラムを学生側に表示．
+  % 学生の回答と取得した実行履歴を比較し，正誤判定を行う．
+  \subsection{問題生成ツールの概要}\label{sec:問題の生成手順}
+
+  % 【ツールの方法や手順】
+  % ツールの全体像を図\ref{fig:全体像}に示す．
+  % \begin{figure}[h]
+  %   \centering
+  %   \includegraphics[width=85mm]{fig/method.pdf}
+  %   \caption{ツールの全体像}\label{fig:全体像}
+  % \end{figure}
+
+  % 中間審査までにで取り組んだ部分を図\ref{fig:中間発表}に示す．
+  ツールの全体像を図\ref{fig:中間発表}に示す．
+
+  \begin{figure}[h]
+    \centering
+    \includegraphics[width=85mm]{fig/progress.pdf}
+    \caption{取り組んだツールの全体像} \label{fig:中間発表}
+  \end{figure}
+
+
+  問題を自動で生成，正誤の自動判定には変数値の取得，正誤判定を行うツールが必要である．
+
+  変数値を取得する方法は、実行履歴から取得，printf文を挿入し取得などが考えられる．
+その中で，インタープリタを利用してprints文を挿入し，変数値の値を取得する方法を採用した．
+実行履歴，から取得する際は，
+繰り返しが始まった時点は初期化が行われる前なのか後なのか，
+繰り返しの終了時点は\}の前なのか後なのか,が不明確であったため，取得したい時点に直接埋め込む形にした．
+
+現状のツールでは，問う箇所の指摘は教員側が行う．
+マクロの宣言を毎回行うのは手間がかかるため，あらかじめマクロを記述したヘッダーファイルを用意する．
+同じ箇所で複数の変数の値を問う場合は，エラーと変換後のプログラムが見づらくなることを避けるため1行で記述する．
+
+%先生が指定→将来的には自動printf毎回打つのめんどくさい
+% 1行で書かなくてはいけない．
+%問題文で配置指定に変換される
+
+
+
+
+  出題したいCソースコードにマクロを自動挿入し，出題する場所の指定と変数の値の取得を行う．
+  それと同時に，問題文用のCソースコードを生成する．
+  問題は複数生成し，その中から出題する問題を教員が選択し，HTMLで学生に出題する．
+  学生の解答を正誤判定し，正解と不正解から理解度を測る．
+  理解度は理解度モデルをもとに出力する．
+
+  % 変数値の値を当初時はソースコードを変更せず，長谷川ら\cite{長谷川ら}のツールを利用し，取得する方法を考えていた．
+  % しかし，この方法では制御文を抜ける前と後の見分けが不可能であった．
+  % そのため，出題したい部分にマクロを追加する方法に変更し，制御文を抜ける前と後の変数値の取得を可能にした．
+  % また，出題の際に出題箇所にコメントを追加する工程も省くことが可能となるため，マクロを利用した．
+
+
+  % 中間審査までにで取り組んだ部分を図\ref{fig:中間発表}に示す．
+
+  % \begin{figure}[h]
+  %   \centering
+  %   \includegraphics[width=85mm]{fig/progress.pdf}
+  %   \caption{取り組んだツールの部分} \label{fig:中間発表}
+  % \end{figure}
+
+  % どう考えて作ったか．
+  % →実行履歴のデバッガを使うのをやめた理由
+  % →マクロを利用した理由
+  % →なぜその手法なのか．
+  % ソースコードを変更せずにやろうとしてたが，forの終わりやーが分かりずらいから，マクロを入れた
+
+    
+  \subsection{対象とするソースコード}
+  main関数のみで構成されているソースコードを問題生成の対象とする．
+  制御文の基本的な動作や流れは，関数呼び出しがなくても理解できるため，まずは制御文そのものに焦点を当てることが大切である．関数呼び出しは，制御文をより複雑にしたり，再利用性を高めたりする役割を持つ．本研究では，基本的な動作の流れを理解させたいため，関数呼び出しが行われているソースコードは扱わない．
+
+  \subsection{対象とする制御文}
+  for，whileなどの繰り返し処理，if文を用いた条件分岐，ネストされた複合文（forの中にifがあるもの，2重ループ），配列などのプログラムを制御する宣言を対象とする．
+  基本的な分野に絞るため，ポインタや構造体は本研究の対象から除外する．
+  printf（出力）やscanf（入力）などはプログラムの制御に関わる宣言ではなく，ライブラリ関数であるため本研究での理解度状況把握の対象としない．
+
+
+  \subsection{問題の生成方法と解答の取得方法}\label{subsec:問題の生成手順}
+  \textbf{解答の取得}
+
+  \begin{enumerate}[label=1.\arabic*]
+
+    \item 教員がマクロを挿入した，Cソースコードを読み込む(中島編集)．\\
+    任意のCソースコードをソースコード\ref{list:Cソースコード}，マクロ挿入後のソースコードをソースコード\ref{list:マクロ付きCソースコード}に示す．
+    % \vspace{-1zh} % 間隔を詰めたいときに使用，\vspace{-.5zh}や\vspace{-.25zh}でも使える，章立てや図などの前後で使用すると行数の削減ができる
+      
+
+  \item マクロ付きのソースコードの出力結果を用い，Pythonプログラムで，実行履歴を取得する．\\
+  取得したマクロ付きCソースコードの出力を図\ref{fig:マクロ付きCソースコードの出力}，実行履歴を図\ref{fig:実行履歴}に示す．
+  \end{enumerate}
+
+  \begin{lstlisting}[caption=任意のCソースコード, label=list:Cソースコード]
+  #include <stdio.h>
+
+
+  int main(void)
+  {
+    int i, n = 3;
+    double x = 2.5;
+    double ans = 1;
+
+    for (i = 0; i < n; i++) {
+      ans = ans * x;
+    }
+    
+    return 0;
+  }
+  \end{lstlisting}
+
+
+  \begin{lstlisting}[caption=ヘッダファイル, label=list:ヘッダファイル]
+  #define DI(x) printf("%d: %s = %d\n", __LINE__, #x, x)
+  #define DF(x) printf("%d: %s = %F\n", __LINE__, #x, x)
+  \end{lstlisting}
+
+  \begin{lstlisting}[caption=マクロ挿入後のソースコード, label=list:マクロ挿入後のCソースコード]
+#include  “macro.h”-#include<stdio.h>
+  
+int main(void)
+  {
+    int i, n = 3;
+    double x = 2.5;
+    double ans = 1;
+
+    for (i = 0; i < n; i++) {
+      ans = ans * x;
+      DI(i); DF(ans); 
+    }
+    DI(i); DF(ans); 
+    
+    
+    return 0;
+  }
+
+  \end{lstlisting}
+
+      \begin{figure}[h]
+        \centering
+        \begin{mdframed}
+      8: i = 0, 8: ans = 2.500000\\
+      8: i = 1, 8: ans = 6.250000\\
+      8: i = 2, 8: ans =15.625000\\
+      10: i = 3, 10: ans =15.625000
+        \end{mdframed}
+        
+        \caption{マクロ付きCソースコードの出力} \label{fig:マクロ付きCソースコードの出力}
+      \end{figure}
+
+      % \begin{figure}[h]
+      %   \centering
+      %   \begin{mdframed}
+      %     Test results: ['6: Loop started', '8: i = 0', '8: ans = 2.500000', '8: i = 1', '8: ans = 6.250000', '8: i = 2', '8: ans = 15.625000', '10: Loop ended. Variables state:', '  ans = 15.625', '  i = 3']
+      %   \end{mdframed}
+        
+      %   \caption{取得した実行履歴} \label{fig:実行履歴}
+      % \end{figure}
+  
+  \textbf{問題の生成方法}
+  \begin{enumerate}[label=2.\arabic*]
+  \item 取得した実行履歴をもとに問題およびその解答をJSON形式に整理する．（中島編集）
+  \item pythonプログラムで出力された，該当したJSON形式の問題のスクリプトをWeb上に表示し，学習者が問題に解答し，正誤判定を行う．（中島編集）
+  正誤判定をもとに理解状況を把握する．\\
+\end{enumerate}
+
+出題用のソースコードをソースコード\ref{fig:出題用のCソースコード}に示す．
+
+\begin{lstlisting}[caption=出題用のCソースコード, label=list:出題用のCソースコード]
+  #include <stdio.h>
+
+
+  int main(void)
+  {
+    int i, n = 3;
+    double x = 2.5;
+    double ans = 1;
+
+    for (i = 0; i < n; i++) {
+      ans = ans * x;
+      /* (A) */ 
+    }
+    /* (B) */ 
+    
+    
+    return 0;
+  }
+  \end{lstlisting}
+
+
+  % \begin{figure}[h]
+  %   \centering
+  %   \begin{mdframed}
+  
+  %   \texttt{if values:}
+  %   \begin{quote}
+  %     \texttt{problem = f"\{line\_number\}行目の(\{label\})時点でのfor文の\{iteration\}回目の繰り返しにおける\{' と '.join(variables.keys())\}の値は何ですか？"}
+  %     \texttt{answer = ", ".join(values)}
+  %     \texttt{problems.append((problem, answer))}\\
+  %   \end{quote}
+  %     \texttt{if after\_loop\_values:}
+  %     \begin{quote}
+  %     \texttt{problem = f"forループが終了した後の\{line\_number\}行目の(\{label\})時点での\{'  と ' .join(variables.keys())\} の最終的な値は何ですか？"}
+    
+  %   \texttt{answer = ", ".join(after\_loop\_values)}
+  %   \texttt{problems.append((problem, answer))}
+  % \end{quote}
+
+  % \end{mdframed}
+    
+  %   \caption{JSON} \label{fig:JSON}
+  % \end{figure}
+
+
+  https://cloudlatex.io/projects/921602/edit

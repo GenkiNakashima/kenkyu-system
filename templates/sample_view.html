@@ -1,0 +1,914 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="sample-view-container">
+    <div class="sample-header">
+        <h1>{{ sample.title }}</h1>
+        <div class="sample-meta">
+            <span class="date">作成日: {{ sample.created_at.strftime('%Y年%m月%d日') }}</span>
+        </div>
+        {% if sample.description %}
+        <div class="sample-description">
+            <p>{{ sample.description }}</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    {% if current_user.is_authenticated and not current_user.is_admin and progress %}
+    <div class="progress-bar-container">
+        <h3>進捗状況: {{ progress.correct_count }}/{{ progress.total_questions }} 問正解</h3>
+        <div class="progress-bar">
+            <div class="progress-fill" style="width: {{ (progress.correct_count / progress.total_questions) * 100 if progress.total_questions > 0 else 0 }}%"></div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="split-container">
+        <!-- 左側：問題セクション -->
+        <div class="questions-panel">
+            <h2>問題</h2>
+            <div id="questions-container">
+                {% for i, (question, answer, var_names, vars_info) in questions %}
+                <div class="question-card" data-question="{{ i-1 }}"
+                    data-array-var="{{ vars_info.array_var if vars_info else '' }}"
+                    data-counter-var="{{ vars_info.counter_var if vars_info else '' }}"
+                    data-code-sample-id="{{ sample.id }}"
+                    {% if (vars_info and vars_info.is_loop) or ('繰返し' in question) %}
+                    data-is-loop="true"
+                    data-line="{{ vars_info.line if vars_info else vars_info.line1 }}"
+                    data-current-iteration="1"
+                    data-total-iterations="{{ vars_info.total_iterations if vars_info else vars_info.total_iterations }}"
+                    {% endif %}>
+                    <h3>問題{{ i }}</h3>
+                    
+                    {% if (vars_info and vars_info.is_loop) or ('繰返し' in question) %}
+                    <div class="loop-controls">
+                        <button class="loop-continue-btn">実行される</button>
+                        <button class="loop-break-btn">実行されない</button>
+                    </div>
+                    <div class="loop-message"></div>
+                    {% endif %}
+                    
+                    <p class="question-text">{{ question }}</p>
+
+                    {% if '文字列' in question %}
+                    <!-- 文字列配列の表示用 -->
+                    <div class="string-array-answer">
+                        <div class="array-header">添字と文字列の値</div>
+                        {% for line in answer.split('\n') %}
+                        {% set index = line.split(',')[0].split('=')[1] | trim %}
+                        {% set value = line.split(',')[1].split('=')[1] | trim %}
+                        <div class="array-input-row">
+                            <div class="input-group">
+                                <label>{{ vars_info.counter_var }} = </label>
+                                <input type="text" class="index-input" maxlength="1" 
+                                       data-expected="{{ index }}" value="">
+                            </div>
+                            <div class="input-group">
+                                <label>{{ vars_info.array_var }}[{{ vars_info.counter_var }}] = </label>
+                                <input type="text" class="string-input" maxlength="1" 
+                                       data-expected="{{ value }}" value="">
+                                <label class="null-char-label">
+                                    <input type="checkbox" class="null-char-checkbox"> null文字
+                                </label>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <!-- 変数の比較問題用 -->
+                    <div class="answer-inputs">
+                        {% for var in var_names %}
+                        <div class="answer-input">
+                            <label>{{ var }}=</label>
+                            <input type="text" class="variable-input" data-var="{{ var }}">
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="result"></div>
+                </div>
+                {% endfor %}
+
+                <!-- 一括回答ボタン -->
+                <div class="submit-container">
+                    <button onclick="checkAllAnswers()" class="submit-button">すべての問題に回答する</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右側：コードセクション -->
+        <div class="code-panel">
+            <h2>プログラムコード</h2>
+            <pre class="code-display">
+                <code>{% for line in code.split('\n') %}
+                <div class="code-line"><span class="line-number">{{ loop.index }}</span><span class="code-content">{{ line }}</span></div>{% endfor %}</code>
+            </pre>
+        </div>
+    </div>
+</div>
+
+<script>
+    // null文字チェックボックスのイベントハンドラ
+    // null文字チェックボックスのイベントハンドラ
+    document.addEventListener('DOMContentLoaded', () => {
+    // 全ての問題カードにイベントリスナーを設定
+    setupQuestionCards();
+    
+    // 全問題回答ボタンの処理を設定
+    const submitButton = document.querySelector('.submit-button');
+    if (submitButton) {
+        submitButton.addEventListener('click', handleSubmitAnswers);
+    }
+});
+
+// 問題カードのセットアップ
+function setupQuestionCards() {
+    const questionCards = document.querySelectorAll('.question-card');
+    
+    questionCards.forEach((card) => {
+        // ループ問題の処理
+        if (card.dataset.isLoop === "true") {
+            setupLoopQuestion(card);
+        }
+        
+        // 入力フィールドの処理
+        setupInputFields(card);
+    });
+}
+
+// ループ問題のセットアップ
+function setupLoopQuestion(card) {
+    const continueBtn = card.querySelector('.loop-continue-btn');
+    const breakBtn = card.querySelector('.loop-break-btn');
+    
+    if (continueBtn) {
+        continueBtn.addEventListener('click', () => handleLoopContinue(card));
+    }
+    
+    if (breakBtn) {
+        breakBtn.addEventListener('click', () => handleLoopBreak(card));
+    }
+}
+
+// 入力フィールドのセットアップ
+function setupInputFields(card) {
+    const inputs = card.querySelectorAll('input[type="text"]');
+    inputs.forEach(input => {
+        // イベントリスナーを設定
+        // 注: リアルタイム検証は無効化済み
+    });
+    
+    // null文字チェックボックスの処理
+    const nullCharCheckboxes = card.querySelectorAll('.null-char-checkbox');
+    nullCharCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            const stringInput = this.parentNode.parentNode.querySelector('.string-input');
+            if (this.checked) {
+                stringInput.value = '\\0';
+                stringInput.disabled = true;
+            } else {
+                stringInput.value = '';
+                stringInput.disabled = false;
+            }
+        });
+    });
+}
+
+// ループの「実行される」ボタンの処理
+async function handleLoopContinue(card) {
+    const currentIteration = parseInt(card.dataset.currentIteration);
+    const line = parseInt(card.dataset.line);
+    const codeSampleId = card.dataset.codeSampleId || null;
+    const resultDiv = card.querySelector('.result');
+    const loopMessage = card.querySelector('.loop-message');
+
+    // 現在の問題をコピーして履歴として保存
+    const currentQuestion = card.cloneNode(true);
+    currentQuestion.querySelectorAll('input').forEach(input => input.disabled = true);
+    currentQuestion.querySelector('.loop-controls')?.remove();
+    currentQuestion.querySelector('.loop-message')?.remove();
+    
+    // 次のイテレーションを取得
+    const nextData = await getNextIteration(currentIteration, line, codeSampleId);
+    
+    if (nextData.status === 'success') {
+        // 履歴を追加
+        card.parentNode.insertBefore(currentQuestion, card);
+        
+        // 新しい問題の設定
+        updateCardWithNextIteration(card, nextData);
+    } else if (nextData.status === 'end') {
+        // 上限に達した場合も継続して処理
+        loopMessage.textContent = '';
+        
+        // 履歴を追加
+        card.parentNode.insertBefore(currentQuestion, card);
+        
+        // 次のイテレーション番号を設定
+        const nextIteration = currentIteration + 1;
+        updateCardWithCustomIteration(card, nextIteration);
+    }
+}
+
+// ループの「実行されない」ボタンの処理
+function handleLoopBreak(card) {
+    const loopControls = card.querySelector('.loop-controls');
+    const loopMessage = card.querySelector('.loop-message');
+    
+    loopMessage.textContent = 'ループを終了しました';
+    loopControls.style.display = 'none';
+}
+
+// カードを次のイテレーションで更新
+function updateCardWithNextIteration(card, nextData) {
+    // 質問文を更新
+    const questionText = card.querySelector('p');
+    if (questionText) {
+        questionText.textContent = nextData.question;
+    }
+    
+    // 入力欄をクリア
+    card.querySelectorAll('input[type="text"]').forEach(input => input.value = '');
+    
+    // データの更新
+    card.dataset.currentIteration = nextData.iteration;
+    
+    // 結果表示をクリア
+    const resultDiv = card.querySelector('.result');
+    resultDiv.textContent = '';
+    resultDiv.className = 'result';
+}
+
+// カスタムイテレーションでカードを更新
+function updateCardWithCustomIteration(card, nextIteration) {
+    // データの更新
+    card.dataset.currentIteration = nextIteration;
+    
+    // 質問文を更新
+    const questionText = card.querySelector('p');
+    if (questionText) {
+        const baseQuestion = questionText.textContent;
+        // 質問文中の「X回目」の部分を更新
+        const updatedQuestion = baseQuestion.replace(/(\d+)回目/, `${nextIteration}回目`);
+        questionText.textContent = updatedQuestion;
+    }
+    
+    // 入力欄をクリア
+    card.querySelectorAll('input[type="text"]').forEach(input => input.value = '');
+    
+    // 結果表示をクリア
+    const resultDiv = card.querySelector('.result');
+    resultDiv.textContent = '';
+    resultDiv.className = 'result';
+}
+
+// 次の繰り返しの取得
+async function getNextIteration(currentIteration, line, codeSampleId = null) {
+    try {
+        const requestData = {
+            iteration: currentIteration,
+            line: line
+        };
+        
+        if (codeSampleId) {
+            requestData.code_sample_id = codeSampleId;
+        }
+        
+        const response = await fetch('/next_iteration', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(requestData)
+        });
+        return await response.json();
+    } catch (error) {
+        console.error('Error getting next iteration:', error);
+        return { status: 'error', message: 'Network error' };
+    }
+}
+
+// 全問題回答処理
+async function handleSubmitAnswers() {
+    const questionCards = document.querySelectorAll('.question-card');
+    
+    // システム設定：変数ごとの採点を使用するかどうか
+    // 変数ごとの採点API実装と確認ができたらtrueに切り替え
+    const useVariableBasedScoring = true;
+    
+    if (useVariableBasedScoring) {
+        await variableBasedSubmit(questionCards);
+    } else {
+        await traditionalSubmit(questionCards);
+    }
+}
+
+// 従来方式の採点
+async function traditionalSubmit(questionCards) {
+    let allResults = {};
+    let hasAnswers = false;
+    
+    // 最初のカードからコードサンプルIDを取得
+    const firstCard = questionCards[0];
+    const codeSampleId = firstCard ? firstCard.dataset.codeSampleId || null : null;
+    
+    for (const card of questionCards) {
+        // 問題番号を取得
+        const questionIndex = parseInt(card.getAttribute('data-question'));
+        const userAnswer = getInputValues(card);
+        
+        if (userAnswer !== '') {
+            hasAnswers = true;
+            const isLoop = card.getAttribute('data-is-loop') === 'true';
+            const currentIteration = isLoop ? parseInt(card.getAttribute('data-current-iteration')) : 1;
+
+            // 回答チェック
+            const result = await checkAnswer(questionIndex, userAnswer, currentIteration, codeSampleId);
+            const resultDiv = card.querySelector('.result');
+            updateResult(resultDiv, result);
+            
+            // 結果を記録
+            allResults[`問題${questionIndex + 1}`] = {
+                userAnswer: userAnswer,
+                correctAnswer: result.correct_answer,
+                isCorrect: result.is_correct
+            };
+        }
+    }
+    
+    if (!hasAnswers) {
+        alert('回答を入力してください。');
+        return;
+    }
+    
+    // サーバーに結果を送信し、リダイレクト
+    await submitAnswers(allResults, codeSampleId);
+}
+
+// 変数ごと採点方式
+async function variableBasedSubmit(questionCards) {
+    // 結果を保存するためのオブジェクト
+    let allResults = {};
+    let hasAnswers = false;
+    let totalCorrect = 0;
+    let totalQuestions = 0;
+    
+    // 最初のカードからコードサンプルIDを取得
+    const firstCard = questionCards[0];
+    const codeSampleId = firstCard ? firstCard.dataset.codeSampleId || null : null;
+    
+    // 各問題カードの処理を非同期で実行
+    const processPromises = Array.from(questionCards).map(async (card) => {
+        const questionIndex = parseInt(card.getAttribute('data-question'));
+        const questionTitle = `問題${questionIndex + 1}`;
+        const isLoop = card.getAttribute('data-is-loop') === 'true';
+        
+        // 結果オブジェクトを初期化
+        allResults[questionTitle] = {
+            iterations: {},
+            isCorrect: true,
+            totalCorrect: 0,
+            totalVariables: 0
+        };
+        
+        if (isLoop) {
+            // ループ問題の処理
+            await processLoopQuestion(card, questionTitle, allResults, codeSampleId);
+        } else {
+            // 通常問題の処理
+            await processNormalQuestion(card, questionTitle, allResults, codeSampleId);
+        }
+        
+        hasAnswers = true;
+    });
+    
+    // すべての問題処理が完了するまで待機
+    await Promise.all(processPromises);
+    
+    if (!hasAnswers) {
+        alert('回答を入力してください。');
+        return;
+    }
+    
+    // 各問題の正解数と変数の総数をカウント
+    calculateTotals(allResults);
+    
+    // 全体の正解率を計算
+    const correctCount = Object.values(allResults).reduce((sum, result) => sum + result.totalCorrect, 0);
+    const totalCount = Object.values(allResults).reduce((sum, result) => sum + result.totalVariables, 0);
+    
+    // サーバーに結果を送信し、リダイレクト
+    await submitVariableBasedAnswers(allResults, correctCount, totalCount, codeSampleId);
+}
+
+// ループ問題の処理（変数ごと採点）
+async function processLoopQuestion(card, questionTitle, allResults, codeSampleId) {
+    const iterations = getAllIterationsFromCard(card);
+    
+    // 各イテレーションを処理
+    for (const iteration of iterations) {
+        const iterationNumber = iteration.iterationNumber;
+        const iterationTitle = `イテレーション ${iterationNumber}`;
+        
+        // 変数ごとの入力値を取得
+        const variableInputs = getAllVariableInputs(iteration.card);
+        
+        // イテレーション結果を初期化
+        if (!allResults[questionTitle].iterations[iterationTitle]) {
+            allResults[questionTitle].iterations[iterationTitle] = {
+                variables: {},
+                isCorrect: true
+            };
+        }
+        
+        // 各変数の入力値を検証
+        for (const varInput of variableInputs) {
+            const varName = varInput.getAttribute('data-var');
+            const userValue = varInput.value.trim();
+            
+            if (userValue !== '') {
+                // サーバーで変数ごとの検証
+                try {
+                    const result = await checkVariableAnswer(
+                        parseInt(card.getAttribute('data-question')),
+                        varName,
+                        userValue,
+                        iterationNumber,
+                        codeSampleId
+                    );
+                    
+                    // 結果を保存
+                    allResults[questionTitle].iterations[iterationTitle].variables[varName] = {
+                        userAnswer: userValue,
+                        correctAnswer: result.correct_answer,
+                        isCorrect: result.is_correct
+                    };
+                    
+                    // イテレーション全体の正誤を更新
+                    if (!result.is_correct) {
+                        allResults[questionTitle].iterations[iterationTitle].isCorrect = false;
+                        allResults[questionTitle].isCorrect = false;
+                    }
+                } catch (error) {
+                    console.error(`変数 ${varName} の検証エラー:`, error);
+                    
+                    // 代替としてバックアップ方法で検証
+                    await fallbackVariableCheck(
+                        card, questionTitle, iterationTitle, varName, userValue, 
+                        iterationNumber, allResults, codeSampleId
+                    );
+                }
+            }
+        }
+    }
+    
+    // 結果表示を更新
+    updateResultDisplay(card, allResults[questionTitle]);
+}
+
+// 通常問題の処理（変数ごと採点）
+async function processNormalQuestion(card, questionTitle, allResults, codeSampleId) {
+    // 変数ごとの入力値を取得
+    const variableInputs = card.querySelectorAll('.variable-input');
+    
+    // イテレーション1として扱う
+    const iterationTitle = "イテレーション 1";
+    
+    // イテレーション結果を初期化
+    if (!allResults[questionTitle].iterations[iterationTitle]) {
+        allResults[questionTitle].iterations[iterationTitle] = {
+            variables: {},
+            isCorrect: true
+        };
+    }
+    
+    // 各変数の入力値を検証
+    for (const varInput of variableInputs) {
+        const varName = varInput.getAttribute('data-var');
+        const userValue = varInput.value.trim();
+        
+        if (userValue !== '') {
+            try {
+                // サーバーで変数ごとの検証
+                const result = await checkVariableAnswer(
+                    parseInt(card.getAttribute('data-question')),
+                    varName,
+                    userValue,
+                    1, // 通常問題はイテレーション1として扱う
+                    codeSampleId
+                );
+                
+                // 結果を保存
+                allResults[questionTitle].iterations[iterationTitle].variables[varName] = {
+                    userAnswer: userValue,
+                    correctAnswer: result.correct_answer,
+                    isCorrect: result.is_correct
+                };
+                
+                // イテレーション全体の正誤を更新
+                if (!result.is_correct) {
+                    allResults[questionTitle].iterations[iterationTitle].isCorrect = false;
+                    allResults[questionTitle].isCorrect = false;
+                }
+            } catch (error) {
+                console.error(`変数 ${varName} の検証エラー:`, error);
+                
+                // 代替としてバックアップ方法で検証
+                await fallbackVariableCheck(
+                    card, questionTitle, iterationTitle, varName, userValue, 
+                    1, allResults, codeSampleId
+                );
+            }
+        }
+    }
+    
+    // 結果表示を更新
+    updateResultDisplay(card, allResults[questionTitle]);
+}
+
+// 変数ごとの検証がエラーの場合のフォールバック処理
+async function fallbackVariableCheck(card, questionTitle, iterationTitle, varName, userValue, iteration, allResults, codeSampleId) {
+    // 従来の方法で全体の回答を検証
+    const questionIndex = parseInt(card.getAttribute('data-question'));
+    const allInputValues = getAllInputValuesAsString(card);
+    
+    try {
+        const result = await checkAnswer(questionIndex, allInputValues, iteration, codeSampleId);
+        
+        // 正解を部分的に解析して当該変数の正解を推測
+        const correctAnswerParts = result.correct_answer.split(',').map(part => part.trim());
+        const correctAnswerForVar = correctAnswerParts[0]; // 最初の値をデフォルトとする
+        
+        // 結果を保存
+        allResults[questionTitle].iterations[iterationTitle].variables[varName] = {
+            userAnswer: userValue,
+            correctAnswer: correctAnswerForVar,
+            isCorrect: false // 安全のため不正解とする
+        };
+        
+        allResults[questionTitle].iterations[iterationTitle].isCorrect = false;
+        allResults[questionTitle].isCorrect = false;
+    } catch (error) {
+        console.error('フォールバック検証でもエラー:', error);
+    }
+}
+
+// カードからすべてのイテレーション情報を取得
+function getAllIterationsFromCard(card) {
+    const iterations = [];
+    
+    // 現在のカードのイテレーション
+    const currentIteration = parseInt(card.getAttribute('data-current-iteration') || "1");
+    iterations.push({
+        card: card,
+        iterationNumber: currentIteration
+    });
+    
+    // 履歴として保存された過去のイテレーション
+    const previousCards = getPreviousIterationCards(card);
+    for (let i = 0; i < previousCards.length; i++) {
+        iterations.push({
+            card: previousCards[i],
+            iterationNumber: i + 1  // インデックス+1でイテレーション番号を設定
+        });
+    }
+    
+    return iterations;
+}
+
+// 過去のイテレーションカードを取得
+function getPreviousIterationCards(currentCard) {
+    const previousCards = [];
+    let prevElement = currentCard.previousElementSibling;
+    
+    while (prevElement && prevElement.classList.contains('question-card')) {
+        // 同じ問題のカードかどうか確認（data-questionが同じか）
+        if (prevElement.getAttribute('data-question') === currentCard.getAttribute('data-question')) {
+            previousCards.unshift(prevElement); // 逆順で追加
+        }
+        prevElement = prevElement.previousElementSibling;
+    }
+    
+    return previousCards;
+}
+
+// 変数の入力フィールドをすべて取得
+function getAllVariableInputs(card) {
+    return card.querySelectorAll('.variable-input');
+}
+
+// カードから全ての入力値を文字列として取得
+function getAllInputValuesAsString(card) {
+    const inputs = card.querySelectorAll('input[type="text"]');
+    return Array.from(inputs)
+        .map(input => input.value.trim())
+        .filter(val => val !== '')
+        .join(', ');
+}
+
+// 結果表示を更新
+function updateResultDisplay(card, questionResult) {
+    const resultDiv = card.querySelector('.result');
+    if (!resultDiv) return;
+    
+    // 結果の表示内容を構築
+    let resultContent = '';
+    
+    if (questionResult.isCorrect) {
+        resultContent = '正解です';
+        resultDiv.className = 'result correct';
+    } else {
+        resultContent = '不正解です';
+        resultDiv.className = 'result incorrect';
+        
+        // 不正解の変数を表示
+        Object.entries(questionResult.iterations).forEach(([iterationTitle, iterationResult]) => {
+            Object.entries(iterationResult.variables).forEach(([varName, varResult]) => {
+                if (!varResult.isCorrect) {
+                    resultContent += `<br>${iterationTitle}の${varName}: 正解は ${varResult.correctAnswer}`;
+                }
+            });
+        });
+    }
+    
+    resultDiv.innerHTML = resultContent;
+}
+
+// 各問題の正解数と変数の総数を計算
+function calculateTotals(allResults) {
+    Object.values(allResults).forEach(questionResult => {
+        let correctVars = 0;
+        let totalVars = 0;
+        
+        Object.values(questionResult.iterations).forEach(iterationResult => {
+            Object.values(iterationResult.variables).forEach(varResult => {
+                totalVars++;
+                if (varResult.isCorrect) {
+                    correctVars++;
+                }
+            });
+        });
+        
+        questionResult.totalCorrect = correctVars;
+        questionResult.totalVariables = totalVars;
+    });
+}
+
+// 入力値の取得（従来の方法）
+function getInputValues(card) {
+    // 文字列配列の回答の場合
+    if (card.querySelector('.string-array-answer')) {
+        const rows = card.querySelectorAll('.array-input-row');
+        const arrayVar = card.getAttribute('data-array-var');
+        const counterVar = card.getAttribute('data-counter-var');
+        
+        const answers = Array.from(rows)
+            .map(row => {
+                const indexInput = row.querySelector('.index-input');
+                const valueInput = row.querySelector('.string-input');
+                const nullCheckbox = row.querySelector('.null-char-checkbox');
+                const indexVal = indexInput.value.trim();
+                let strVal = valueInput.value.trim();
+
+                if (nullCheckbox && nullCheckbox.checked) {
+                    strVal = '\\0';
+                }
+
+                if (indexVal !== '') {
+                    if (nullCheckbox.checked || strVal !== '') {
+                        return `${counterVar}=${indexVal}, ${arrayVar}[${counterVar}]=${strVal}`;
+                    }
+                }
+                return '';
+            })
+            .filter(Boolean);
+        
+        return answers.join('\n');
+    } else {
+        // 通常の変数比較問題の回答
+        const inputs = card.querySelectorAll('input[type="text"]');
+        return Array.from(inputs)
+            .map(input => input.value.trim())
+            .filter(val => val !== '')
+            .join(', ');
+    }
+}
+
+// 結果の更新（従来の方法）
+// 結果表示の更新関数
+function updateResult(card, result) {
+    const resultDiv = card.querySelector('.result');
+    if (!resultDiv) return;
+    
+    // 全体の正誤判定
+    let resultHtml = result.is_correct ? '<div>正解です！</div>' : '<div>不正解です。</div>';
+    
+    // 変数ごとの結果を表示
+    if (result.variables_result) {
+        resultHtml += '<div class="variables-result">';
+        resultHtml += '<table class="table table-sm mt-2">';
+        resultHtml += '<thead><tr><th>変数</th><th>あなたの答え</th><th>正解</th><th>正誤</th></tr></thead>';
+        resultHtml += '<tbody>';
+        
+        for (const [varName, varData] of Object.entries(result.variables_result)) {
+            resultHtml += `<tr class="${varData.is_correct ? 'bg-light-success' : 'bg-light-danger'}">`;
+            resultHtml += `<td>${varName}</td>`;
+            resultHtml += `<td>${varData.user_value}</td>`;
+            resultHtml += `<td>${varData.correct_value}</td>`;
+            resultHtml += `<td><span class="answer-badge ${varData.is_correct ? 'answer-badge-correct' : 'answer-badge-incorrect'}">${varData.is_correct ? '○' : '×'}</span></td>`;
+            resultHtml += '</tr>';
+        }
+        
+        resultHtml += '</tbody></table></div>';
+    }
+    
+    resultDiv.innerHTML = resultHtml;
+    resultDiv.className = `result ${result.is_correct ? 'correct' : 'incorrect'}`;
+}
+
+// 回答チェック（従来の方法）
+async function checkAnswer(questionIndex, userAnswer, iteration = 1, codeSampleId = null) {
+    try {
+        const requestData = {
+            question_index: questionIndex,
+            user_answer: userAnswer,
+            iteration: iteration
+        };
+        
+        if (codeSampleId) {
+            requestData.code_sample_id = codeSampleId;
+        }
+        
+        console.log("チェック回答リクエスト:", requestData);
+        
+        const response = await fetch('/check_answer', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(requestData)
+        });
+        return await response.json();
+    } catch (error) {
+        console.error('Error checking answer:', error);
+        return { is_correct: false, error: 'Network error' };
+    }
+}
+
+// 変数ごとの回答チェック関数
+async function checkVariableAnswer(questionIndex, variableName, userAnswer, iteration, codeSampleId) {
+    try {
+        const requestData = {
+            question_index: questionIndex,
+            variable_name: variableName,
+            user_answer: userAnswer,
+            iteration: iteration
+        };
+        
+        if (codeSampleId) {
+            requestData.code_sample_id = codeSampleId;
+        }
+        
+        const response = await fetch('/check_variable_answer', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(requestData)
+        });
+        
+        if (!response.ok) {
+            throw new Error(`API エラー: ${response.status}`);
+        }
+        
+        return await response.json();
+    } catch (error) {
+        console.error('Error checking variable answer:', error);
+        throw error;
+    }
+}
+
+// 回答を表示する関数
+function updateVariableResult(card, variableName, result) {
+    const variableRow = card.querySelector(`.variable-row[data-var="${variableName}"]`);
+    if (!variableRow) return;
+    
+    // 正解セルを更新
+    const correctCell = variableRow.querySelector('.correct-answer');
+    if (correctCell) {
+        correctCell.textContent = result.correct_answer;
+    }
+    
+    // 結果セルを更新
+    const resultCell = variableRow.querySelector('.result-cell');
+    if (resultCell) {
+        resultCell.innerHTML = result.is_correct ? 
+            '<span class="correct-mark">○</span>' : 
+            '<span class="incorrect-mark">×</span>';
+    }
+}
+
+// 変数入力フィールドの処理
+async function handleVariableInput(card, variableInput) {
+    const variableName = variableInput.getAttribute('data-var');
+    const userAnswer = variableInput.value.trim();
+    
+    if (userAnswer === '') return;
+    
+    const questionIndex = parseInt(card.getAttribute('data-question'));
+    const iteration = parseInt(card.getAttribute('data-current-iteration')) || 1;
+    const codeSampleId = card.getAttribute('data-code-sample-id');
+    
+    try {
+        const result = await checkVariableAnswer(
+            questionIndex,
+            variableName,
+            userAnswer,
+            iteration,
+            codeSampleId
+        );
+        
+        updateVariableResult(card, variableName, result);
+    } catch (error) {
+        console.error(`変数 ${variableName} の回答チェックエラー:`, error);
+    }
+}
+
+// 回答をサーバーに送信（従来の方法）
+async function submitAnswers(results, codeSampleId) {
+    try {
+        // 送信データを準備
+        const submitData = {
+            results: results
+        };
+        
+        // コードサンプルIDがある場合は追加
+        if (codeSampleId) {
+            submitData.code_sample_id = codeSampleId;
+        }
+        
+        // 送信処理
+        const response = await fetch('/submit_answers', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(submitData)
+        });
+        
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            // 結果ページにリダイレクト
+            window.location.href = '/results';
+        } else {
+            // エラーがあれば表示
+            alert('エラーが発生しました: ' + (data.message || '不明なエラー'));
+        }
+    } catch (error) {
+        console.error('回答提出エラー:', error);
+        alert('通信エラーが発生しました。');
+    }
+}
+
+// 変数ごとの回答をサーバーに送信
+async function submitVariableBasedAnswers(results, correctCount, totalCount, codeSampleId) {
+    try {
+        const submitData = {
+            results: results,
+            correct_count: correctCount,
+            total_count: totalCount
+        };
+        
+        if (codeSampleId) {
+            submitData.code_sample_id = codeSampleId;
+        }
+        
+        console.log("変数別回答送信データ:", submitData);
+        
+        const response = await fetch('/submit_answers', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(submitData)
+        });
+        
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            window.location.href = '/results';
+        } else {
+            alert('エラーが発生しました: ' + (data.message || '不明なエラー'));
+        }
+    } catch (error) {
+        console.error('回答提出エラー:', error);
+        alert('通信エラーが発生しました。');
+    }
+}
+</script>
+{% endblock %}
+
+

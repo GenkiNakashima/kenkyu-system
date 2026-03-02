@@ -1,0 +1,109 @@
+<!-- samples.html または問題一覧を表示するテンプレート -->
+{% extends "base.html" %}
+
+{% block title %}問題一覧{% endblock %}
+
+{% block content %}
+<div class="samples-container">
+    <h1>問題一覧</h1>
+    
+    <div class="samples-filter">
+        <div class="filter-options">
+            <div class="search-bar">
+                <input type="text" class="form-control" name="q" placeholder="問題を検索..." value="{{ request.args.get('q', '') }}" aria-label="Search">
+                <button class="btn btn-primary" type="submit">検索</button>
+            </div>
+        </div>
+    </div>
+    
+    {% if samples %}
+        <div class="samples-grid">
+            {% for sample in samples %}
+            <div class="sample-card" data-title="{{ sample.title }}">
+                <div class="sample-header">
+                    <h3>{{ sample.title }}</h3>
+                </div>
+                
+                <div class="sample-body">
+                    {% if sample.description %}
+                        <p class="sample-description">{{ sample.description[:100] }}{% if sample.description|length > 100 %}...{% endif %}</p>
+                    {% else %}
+                        <p class="sample-description">特になし</p>
+                    {% endif %}
+                    
+                    <div class="sample-meta">
+                        <div class="sample-date">作成日: {{ sample.created_at.strftime('%Y年%m月%d日') }}</div>
+                        
+                        {% if current_user.is_authenticated and not current_user.is_admin %}
+                        {% set progress = current_user.progress.filter_by(code_sample_id=sample.id).first() %}
+                        {% if progress %}
+                        <div class="sample-progress">
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: {{ (progress.correct_count / progress.total_questions) * 100 if progress.total_questions > 0 else 0 }}%"></div>
+                            </div>
+                            <div>{{ progress.correct_count }}/{{ progress.total_questions }}</div>
+                        </div>
+                        {% endif %}
+                        {% endif %}
+                    </div>
+                    
+                    <div class="sample-actions">
+                        <a href="{{ url_for('view_sample', sample_id=sample.id) }}" class="btn btn-primary">
+                            {% if current_user.is_authenticated and not current_user.is_admin and progress %}
+                                {% if progress.completed %}
+                                    復習する
+                                {% else %}
+                                    続ける
+                                {% endif %}
+                            {% else %}
+                                始める
+                            {% endif %}
+                        </a>
+                        
+                        {% if current_user.is_authenticated and current_user.is_admin %}
+                        <!-- 管理者のみに表示される削除ボタン -->
+                        <button type="button" class="btn btn-danger" 
+                                data-bs-toggle="modal" 
+                                data-bs-target="#deleteModal{{ sample.id }}">
+                            削除
+                        </button>
+                        
+                        <!-- 削除確認モーダル -->
+                        <div class="modal fade" id="deleteModal{{ sample.id }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ sample.id }}" aria-hidden="true">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="deleteModalLabel{{ sample.id }}">削除の確認</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <p>問題「{{ sample.title }}」を削除してもよろしいですか？</p>
+                                        <p class="text-danger">この操作は取り消せません。関連するすべてのデータも削除されます。</p>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">キャンセル</button>
+                                        <form action="{{ url_for('admin_delete_questions') }}" method="POST">
+                                            <input type="hidden" name="action" value="delete_sample_with_data">
+                                            <input type="hidden" name="sample_id" value="{{ sample.id }}">
+                                            <button type="submit" class="btn btn-danger">削除する</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <p>問題がまだありません。</p>
+            {% if current_user.is_authenticated and current_user.is_admin %}
+            <a href="/admin/input" class="btn btn-primary">新しい問題を作成</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,136 @@
+<!-- templates/admin/manual_delete.html -->
+{% extends "base.html" %}
+
+{% block title %}手動データ削除{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>データベース管理（上級者向け）</h1>
+    
+    <div class="alert alert-danger">
+        <h4 class="alert-heading">警告!</h4>
+        <p>このページの操作は取り消せません。データは完全に削除されます。</p>
+        <p>SQLを手動で実行する場合は、特に注意してください。誤った操作によりデータベースが破損する可能性があります。</p>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0">データベース統計</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-striped">
+                        <tbody>
+                            <tr>
+                                <th>問題数</th>
+                                <td>{{ stats.questions }}</td>
+                            </tr>
+                            <tr>
+                                <th>回答数</th>
+                                <td>{{ stats.answers }}</td>
+                            </tr>
+                            <tr>
+                                <th>コードサンプル数</th>
+                                <td>{{ stats.code_samples }}</td>
+                            </tr>
+                            <tr>
+                                <th>ユーザー数</th>
+                                <td>{{ stats.users }}</td>
+                            </tr>
+                            <tr>
+                                <th>進捗レコード数</th>
+                                <td>{{ stats.progress }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="card-title mb-0">すべての問題を削除</h5>
+                </div>
+                <div class="card-body">
+                    <p>すべての問題と回答履歴を削除します。ユーザーの進捗情報はリセットされますが、アカウント情報とコードサンプルは残ります。</p>
+                    <form method="POST" onsubmit="return confirm('すべての問題と回答履歴を削除してもよろしいですか？この操作は取り消せません。');">
+                        <input type="hidden" name="action" value="delete_all_questions">
+                        <button type="submit" class="btn btn-danger">すべての問題を削除</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card mb-4">
+        <div class="card-header bg-warning">
+            <h5 class="card-title mb-0">コードサンプル別の問題削除</h5>
+        </div>
+        <div class="card-body">
+            <form method="POST" onsubmit="return confirm('このコードサンプルに関連する問題と回答履歴を削除してもよろしいですか？この操作は取り消せません。');">
+                <input type="hidden" name="action" value="delete_sample_questions">
+                <div class="mb-3">
+                    <label for="sample_id" class="form-label">コードサンプル</label>
+                    <select name="sample_id" id="sample_id" class="form-select" required>
+                        <option value="">-- 選択してください --</option>
+                        {% for sample in code_samples %}
+                        <option value="{{ sample.id }}">{{ sample.id }} - {{ sample.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-warning">このサンプルの問題のみ削除</button>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card mb-4">
+        <div class="card-header bg-dark text-white">
+            <h5 class="card-title mb-0">手動SQLクエリ（上級者向け）</h5>
+        </div>
+        <div class="card-body">
+            <form method="POST" onsubmit="return confirm('このSQLを実行してもよろしいですか？この操作は危険です。');">
+                <input type="hidden" name="action" value="custom_sql">
+                <div class="mb-3">
+                    <label for="sql" class="form-label">SQL</label>
+                    <textarea name="sql" id="sql" class="form-control" rows="5" placeholder="SELECT * FROM question LIMIT 10;" required></textarea>
+                </div>
+                <div class="form-text mb-3">
+                    <strong>注意:</strong> これは危険な操作です。SQLに精通している場合のみ使用してください。
+                </div>
+                <button type="submit" class="btn btn-dark">SQLを実行</button>
+            </form>
+            
+            {% if sql_result %}
+                <h4 class="mt-4">SQL実行結果</h4>
+                <div class="table-responsive">
+                    <table class="table table-striped table-sm">
+                        <thead>
+                            <tr>
+                                {% for column in columns %}
+                                <th>{{ column }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rows %}
+                            <tr>
+                                {% for cell in row %}
+                                <td>{{ cell }}</td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="mt-4 mb-5">
+        <a href="/admin/delete_questions" class="btn btn-secondary">通常の削除ページに戻る</a>
+        <a href="/" class="btn btn-primary">トップページに戻る</a>
+    </div>
+</div>
+{% endblock %}

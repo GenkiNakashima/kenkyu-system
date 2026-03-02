@@ -1,0 +1,141 @@
+[
+  [
+    "行番号 23 の(A)時点で1回目の繰り返し時の i, values[i], values の値は何ですか？",
+    "1, 20, 10, 20, 30, 40, 50, 100",
+    [
+      "i",
+      "values[i]",
+      "values"
+    ],
+    {
+      "is_loop": true,
+      "current_iteration": 1,
+      "total_iterations": 5,
+      "line": 23,
+      "loop_start": 17,
+      "loop_end": 26,
+      "all_iterations": [
+        [
+          {
+            "type": "normal_variable",
+            "variable": "i",
+            "value": 1
+          },
+          {
+            "type": "array_element",
+            "variable": "values[i]",
+            "value": "20"
+          },
+          {
+            "type": "array_variable",
+            "variable": "values",
+            "value": "{10, 20, 30, 40, 50, 100}"
+          }
+        ],
+        [
+          {
+            "type": "normal_variable",
+            "variable": "i",
+            "value": 2
+          },
+          {
+            "type": "array_element",
+            "variable": "values[i]",
+            "value": "30"
+          },
+          {
+            "type": "array_variable",
+            "variable": "values",
+            "value": "{10, 20, 30, 40, 50, 100}"
+          }
+        ],
+        [
+          {
+            "type": "normal_variable",
+            "variable": "i",
+            "value": 3
+          },
+          {
+            "type": "array_element",
+            "variable": "values[i]",
+            "value": "40"
+          },
+          {
+            "type": "array_variable",
+            "variable": "values",
+            "value": "{10, 20, 30, 40, 50, 100}"
+          }
+        ],
+        [
+          {
+            "type": "normal_variable",
+            "variable": "i",
+            "value": 4
+          },
+          {
+            "type": "array_element",
+            "variable": "values[i]",
+            "value": "50"
+          },
+          {
+            "type": "array_variable",
+            "variable": "values",
+            "value": "{10, 20, 30, 40, 50, 100}"
+          }
+        ],
+        [
+          {
+            "type": "normal_variable",
+            "variable": "i",
+            "value": 5
+          },
+          {
+            "type": "array_element",
+            "variable": "values[i]",
+            "value": "100"
+          },
+          {
+            "type": "array_variable",
+            "variable": "values",
+            "value": "{10, 20, 30, 40, 50, 100}"
+          }
+        ]
+      ],
+      "count_as_separate_problems": true,
+      "answers_by_var": {
+        "i": 1,
+        "values[i]": "20",
+        "values": [
+          10,
+          20,
+          30,
+          40,
+          50,
+          100
+        ]
+      },
+      "after_loop": []
+    }
+  ],
+  [
+    "行番号 25 の(B)時点での i, values の値は何ですか？",
+    "5, 10, 20, 30, 40, 50, 100",
+    [
+      "i",
+      "values"
+    ],
+    {
+      "answers_by_var": {
+        "i": 5,
+        "values": [
+          10,
+          20,
+          30,
+          40,
+          50,
+          100
+        ]
+      }
+    }
+  ]
+]

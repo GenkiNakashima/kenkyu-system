@@ -1,0 +1,83 @@
+<!-- templates/admin/delete_questions.html -->
+{% extends "base.html" %}
+
+{% block title %}問題削除管理{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">問題削除管理</h1>
+            
+            <div class="alert alert-warning">
+                <strong>警告：</strong> この操作は取り消せません。データは完全に削除されます。
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="card-title mb-0">すべての問題を削除</h5>
+                </div>
+                <div class="card-body">
+                    <p>すべての問題と回答履歴を削除します。ユーザーの進捗情報はリセットされますが、アカウント情報とコードサンプルは残ります。</p>
+                    <form method="POST" onsubmit="return confirm('すべての問題と回答履歴を削除してもよろしいですか？この操作は取り消せません。');">
+                        <input type="hidden" name="action" value="delete_all">
+                        <button type="submit" class="btn btn-danger">すべての問題を削除</button>
+                    </form>
+                </div>
+            </div>
+            
+            <h2 class="mb-3">コードサンプル別の削除</h2>
+            
+            {% if code_samples %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>タイトル</th>
+                                <th>作成日</th>
+                                <th>問題数</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sample in code_samples %}
+                            <tr>
+                                <td>{{ sample.id }}</td>
+                                <td>{{ sample.title }}</td>
+                                <td>{{ sample.created_at.strftime('%Y/%m/%d %H:%M') }}</td>
+                                <td>{{ sample.questions.count() }}</td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <form method="POST" class="me-2" onsubmit="return confirm('このコードサンプルに関連する問題と回答履歴を削除してもよろしいですか？この操作は取り消せません。');">
+                                            <input type="hidden" name="action" value="delete_sample">
+                                            <input type="hidden" name="sample_id" value="{{ sample.id }}">
+                                            <button type="submit" class="btn btn-warning btn-sm">問題のみ削除</button>
+                                        </form>
+                                        
+                                        <form method="POST" onsubmit="return confirm('このコードサンプルとそれに関連するすべてのデータを削除してもよろしいですか？この操作は取り消せません。');">
+                                            <input type="hidden" name="action" value="delete_sample_with_data">
+                                            <input type="hidden" name="sample_id" value="{{ sample.id }}">
+                                            <button type="submit" class="btn btn-danger btn-sm">サンプルごと削除</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="alert alert-info">
+                    コードサンプルが登録されていません。
+                </div>
+            {% endif %}
+            
+            <div class="mt-4">
+                <a href="/admin/statistics" class="btn btn-secondary">統計ページに戻る</a>
+                <a href="/" class="btn btn-primary">トップページに戻る</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
